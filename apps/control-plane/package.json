@@ -12,6 +12,7 @@
   "dependencies": {
     "@nova/database": "workspace:*",
     "@nova/observability": "workspace:*",
+    "@nova/providers": "workspace:*",
     "@nova/redis": "workspace:*",
     "@nova/security": "workspace:*",
     "cookie-parser": "^1.4.7",

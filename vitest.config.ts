@@ -11,6 +11,7 @@ export default defineConfig({
       '@nova/observability': path.resolve(ROOT_DIR, 'packages/observability/src/index.ts'),
       '@nova/redis': path.resolve(ROOT_DIR, 'packages/redis/src/index.ts'),
       '@nova/database': path.resolve(ROOT_DIR, 'packages/database/src/index.ts'),
+      '@nova/providers': path.resolve(ROOT_DIR, 'packages/providers/src/index.ts'),
     },
   },
   test: {

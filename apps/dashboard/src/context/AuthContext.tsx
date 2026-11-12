@@ -19,6 +19,7 @@ interface AuthContextValue {
     onAuthenticated: () => void,
   ) => void;
   refreshAuth: () => Promise<void>;
+  devLogin: (input?: { email?: string; displayName?: string }) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -70,6 +71,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [authenticated, openAuthModal],
   );
 
+  const devLogin = useCallback(async (input?: { email?: string; displayName?: string }) => {
+    const res = await cpApi.devLogin(input);
+    setUser(res.user);
+    setAuthenticated(true);
+    setApiCsrfToken(res.csrfToken);
+    setAuthPrompt(null);
+  }, []);
+
   const logout = useCallback(async () => {
     await cpApi.logout();
     setAuthenticated(false);
@@ -88,6 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         closeAuthModal,
         requireAuthOrNavigate,
         refreshAuth,
+        devLogin,
         logout,
       }}
     >
@@ -107,4 +117,9 @@ export function useAuth(): AuthContextValue {
 export function buildGoogleLoginStartUrl(returnTo: string): string {
   const safe = sanitizeReturnTo(returnTo, '/projects');
   return `/api/cp/auth/google/start?returnTo=${encodeURIComponent(safe)}`;
+}
+
+export function buildDevLoginUrl(returnTo: string): string {
+  const safe = sanitizeReturnTo(returnTo, '/projects');
+  return `/api/cp/auth/dev-login?redirect=true&returnTo=${encodeURIComponent(safe)}`;
 }

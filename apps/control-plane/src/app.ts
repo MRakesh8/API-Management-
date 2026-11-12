@@ -13,7 +13,10 @@ import {
 } from './middleware.js';
 import { createGoogleOidcProvider, type GoogleOidcProvider } from './oidcClient.js';
 import { createAuthRoutes } from './routes/auth.routes.js';
+import { createCredentialRoutes } from './routes/credentials.routes.js';
+import { createGroupRoutes } from './routes/groups.routes.js';
 import { createProjectRoutes } from './routes/projects.routes.js';
+import { createProviderRoutes } from './routes/providers.routes.js';
 import { createPublicRoutes } from './routes/public.routes.js';
 
 export interface ControlPlaneDeps {
@@ -63,6 +66,12 @@ export function createControlPlaneApp(deps: ControlPlaneDeps): Express {
 
   app.use('/api/cp', createPublicRoutes({ dbConn: deps.dbConn, redis: deps.redis }));
   app.use(
+    '/api/cp/public/providers',
+    createProviderRoutes({
+      dbConn: deps.dbConn,
+    }),
+  );
+  app.use(
     '/api/cp/auth',
     createAuthRoutes({
       config: deps.config,
@@ -75,6 +84,22 @@ export function createControlPlaneApp(deps: ControlPlaneDeps): Express {
   app.use(
     '/api/cp',
     createProjectRoutes({
+      config: deps.config,
+      dbConn: deps.dbConn,
+      cache,
+    }),
+  );
+  app.use(
+    '/api/cp',
+    createCredentialRoutes({
+      config: deps.config,
+      dbConn: deps.dbConn,
+      cache,
+    }),
+  );
+  app.use(
+    '/api/cp',
+    createGroupRoutes({
       config: deps.config,
       dbConn: deps.dbConn,
       cache,

@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
 import { sql } from 'drizzle-orm';
@@ -6,11 +7,14 @@ import { runMigrations } from './migrator.js';
 import * as schema from './schema/index.js';
 
 /**
- * Creates an isolated in-memory real PostgreSQL (PGlite WASM) instance
+ * Creates an isolated in-memory or directory-persisted real PostgreSQL (PGlite WASM) instance
  * with Phase 1 migrations and Row-Level Security policies applied.
  */
-export async function createPgliteTestDatabase(): Promise<DatabaseConnection> {
-  const pglite = new PGlite();
+export async function createPgliteTestDatabase(dataDir?: string): Promise<DatabaseConnection> {
+  if (dataDir) {
+    fs.mkdirSync(dataDir, { recursive: true });
+  }
+  const pglite = dataDir ? new PGlite(dataDir) : new PGlite();
   const db = drizzlePglite(pglite, { schema });
 
   const conn: DatabaseConnection = {

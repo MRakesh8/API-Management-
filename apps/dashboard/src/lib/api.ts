@@ -49,6 +49,74 @@ export interface UserSessionItem {
   isCurrent: boolean;
 }
 
+export interface ProviderCatalogItem {
+  id: string;
+  slug: string;
+  displayName: string;
+  baseUrl: string;
+  authScheme: string;
+  isActive: boolean;
+  supportsValidation: boolean;
+  capabilitiesJson: Record<string, unknown>;
+}
+
+export interface ProviderCredentialItem {
+  id: string;
+  projectId: string;
+  providerId: string;
+  providerSlug: string;
+  providerDisplayName: string;
+  label: string;
+  keyMask: string;
+  keyVersion: number;
+  secretVersion: number;
+  quotaScopeTag: string | null;
+  status: 'active' | 'disabled';
+  validationStatus: 'untested' | 'valid' | 'invalid' | 'error';
+  lastValidatedAt: string | null;
+  lastValidationStartedAt: string | null;
+  lastValidationError: string | null;
+  discoveredModels: Array<{
+    modelId: string;
+    displayName: string;
+    supportsGenerateContent?: boolean;
+    inputTokenLimit?: number;
+    outputTokenLimit?: number;
+  }>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AssignedCredentialItem {
+  assignmentId: string;
+  credentialId: string;
+  label: string;
+  keyMask: string;
+  providerId: string;
+  providerSlug: string;
+  providerDisplayName: string;
+  isEnabled: boolean;
+  weight: number;
+  status: 'active' | 'disabled';
+  validationStatus: 'untested' | 'valid' | 'invalid' | 'error';
+}
+
+export interface ApiGroupItem {
+  id: string;
+  projectId: string;
+  name: string;
+  description: string;
+  isEnabled: boolean;
+  priorityTier: number;
+  weight: number;
+  routingMode: string;
+  composition: 'empty' | 'same_provider' | 'mixed_provider';
+  credentialCount: number;
+  assignedCredentials: AssignedCredentialItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PublicOverviewResponse {
   isDemoData: boolean;
   banner: string;
@@ -131,6 +199,11 @@ export const cpApi = {
     ),
   getGatewayHealth: () =>
     requestJson<{ status: string; db: string; redis: string; timestamp: string }>('/v1/health'),
+  devLogin: (input?: { email?: string; displayName?: string }) =>
+    requestJson<{ ok: boolean; user: AuthUser; csrfToken: string }>('/api/cp/auth/dev-login', {
+      method: 'POST',
+      body: JSON.stringify(input ?? {}),
+    }),
   logout: () => requestJson<{ ok: boolean }>('/api/cp/auth/logout', { method: 'POST' }),
   getSessions: () => requestJson<{ sessions: UserSessionItem[] }>('/api/cp/auth/sessions'),
   revokeSession: (sessionId: string) =>
@@ -173,4 +246,165 @@ export const cpApi = {
     requestJson<{ ok: boolean }>(`/api/cp/projects/${projectId}/keys/${keyId}`, {
       method: 'DELETE',
     }),
+  listPublicProviders: () =>
+    requestJson<{ providers: ProviderCatalogItem[] }>('/api/cp/public/providers'),
+  listCredentials: (projectId: string) =>
+    requestJson<{ credentials: ProviderCredentialItem[] }>(
+      `/api/cp/projects/${projectId}/credentials`,
+    ),
+  createCredential: (
+    projectId: string,
+    input: {
+      providerId: string;
+      label: string;
+      apiKey: string;
+      quotaScopeTag?: string;
+      validateOnSave?: boolean;
+    },
+  ) =>
+    requestJson<{
+      credential: ProviderCredentialItem;
+      validation: {
+        validationStatus: string;
+        discoveredModelCount: number;
+        errorMessage: string | null;
+      } | null;
+    }>(`/api/cp/projects/${projectId}/credentials`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  updateCredential: (
+    projectId: string,
+    credentialId: string,
+    input: {
+      label?: string;
+      status?: 'active' | 'disabled';
+      quotaScopeTag?: string | null;
+    },
+  ) =>
+    requestJson<{ credential: ProviderCredentialItem }>(
+      `/api/cp/projects/${projectId}/credentials/${credentialId}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      },
+    ),
+  rotateCredential: (
+    projectId: string,
+    credentialId: string,
+    input: {
+      apiKey: string;
+      validateOnRotate?: boolean;
+      expectedSecretVersion?: number;
+    },
+  ) =>
+    requestJson<{
+      credential: ProviderCredentialItem;
+      validation: {
+        validationStatus: string;
+        discoveredModelCount: number;
+        errorMessage: string | null;
+      } | null;
+    }>(`/api/cp/projects/${projectId}/credentials/${credentialId}/rotate`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  validateCredential: (projectId: string, credentialId: string) =>
+    requestJson<{
+      credential: ProviderCredentialItem;
+      validation: {
+        validationStatus: string;
+        discoveredModelCount: number;
+        errorMessage: string | null;
+      };
+    }>(`/api/cp/projects/${projectId}/credentials/${credentialId}/validate`, {
+      method: 'POST',
+    }),
+  deleteCredential: (projectId: string, credentialId: string) =>
+    requestJson<{ success: boolean; credentialId: string }>(
+      `/api/cp/projects/${projectId}/credentials/${credentialId}`,
+      {
+        method: 'DELETE',
+      },
+    ),
+  listGroups: (projectId: string) =>
+    requestJson<{ groups: ApiGroupItem[] }>(`/api/cp/projects/${projectId}/groups`),
+  getGroup: (projectId: string, groupId: string) =>
+    requestJson<{ group: ApiGroupItem }>(`/api/cp/projects/${projectId}/groups/${groupId}`),
+  createGroup: (
+    projectId: string,
+    input: {
+      name: string;
+      description?: string;
+      isEnabled?: boolean;
+      priorityTier?: number;
+      weight?: number;
+      routingMode?: string;
+    },
+  ) =>
+    requestJson<{ group: ApiGroupItem }>(`/api/cp/projects/${projectId}/groups`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  updateGroup: (
+    projectId: string,
+    groupId: string,
+    input: {
+      name?: string;
+      description?: string;
+      isEnabled?: boolean;
+      priorityTier?: number;
+      weight?: number;
+    },
+  ) =>
+    requestJson<{ group: ApiGroupItem }>(`/api/cp/projects/${projectId}/groups/${groupId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    }),
+  deleteGroup: (projectId: string, groupId: string) =>
+    requestJson<{ success: boolean; groupId: string }>(
+      `/api/cp/projects/${projectId}/groups/${groupId}`,
+      {
+        method: 'DELETE',
+      },
+    ),
+  assignCredentialToGroup: (
+    projectId: string,
+    groupId: string,
+    input: {
+      credentialId: string;
+      isEnabled?: boolean;
+      weight?: number;
+    },
+  ) =>
+    requestJson<{ assignment: AssignedCredentialItem }>(
+      `/api/cp/projects/${projectId}/groups/${groupId}/credentials`,
+      {
+        method: 'POST',
+        body: JSON.stringify(input),
+      },
+    ),
+  updateGroupCredentialAssignment: (
+    projectId: string,
+    groupId: string,
+    credentialId: string,
+    input: {
+      isEnabled?: boolean;
+      weight?: number;
+    },
+  ) =>
+    requestJson<{ assignment: AssignedCredentialItem }>(
+      `/api/cp/projects/${projectId}/groups/${groupId}/credentials/${credentialId}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      },
+    ),
+  unassignCredentialFromGroup: (projectId: string, groupId: string, credentialId: string) =>
+    requestJson<{ success: boolean; credentialId: string }>(
+      `/api/cp/projects/${projectId}/groups/${groupId}/credentials/${credentialId}`,
+      {
+        method: 'DELETE',
+      },
+    ),
 };

@@ -73,6 +73,80 @@ export function createAuthRoutes(deps: {
     });
   });
 
+  router.all('/dev-login', async (req, res, next) => {
+    try {
+      if (deps.config.nodeEnv === 'production' && process.env['ALLOW_DEV_LOGIN'] !== 'true') {
+        throw new HttpError(403, 'DEV_LOGIN_DISABLED', 'Developer login is only available in development.');
+      }
+
+      const email =
+        typeof req.body?.email === 'string' && req.body.email.length > 0
+          ? req.body.email
+          : 'dev@nova.local';
+      const displayName =
+        typeof req.body?.displayName === 'string' && req.body.displayName.length > 0
+          ? req.body.displayName
+          : 'Local Developer';
+      const providerSubject = `dev-user-${email}`;
+
+      const sessionToken = generateOAuthToken(32);
+      const sessionTokenHash = hashSessionToken(sessionToken, deps.config.sessionSecret);
+      const csrfToken = hmacSha256Hex(deps.config.sessionSecret, `csrf_for_sid:${sessionToken}`);
+      const csrfSecretHash = hashCsrfToken(csrfToken, deps.config.sessionSecret);
+      const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_MS);
+
+      const result = await upsertGoogleUserAndCreateSession(deps.dbConn.db, {
+        providerSubject,
+        email,
+        displayName,
+        avatarUrl: null,
+        sessionTokenHash,
+        csrfSecretHash,
+        userAgentHash: hashUserAgent(req.header('user-agent')),
+        ipPrefix: hashIpPrefix(req.ip),
+        expiresAt,
+      });
+
+      await deps.cache.setSession(sessionTokenHash, {
+        sessionId: result.sessionId,
+        userId: result.userId,
+        email: result.email,
+        displayName: result.displayName,
+        avatarUrl: result.avatarUrl,
+        csrfSecretHash,
+        expiresAtIso: expiresAt.toISOString(),
+        userStatus: result.userStatus,
+      });
+
+      res.cookie(SESSION_COOKIE_NAME, sessionToken, {
+        httpOnly: true,
+        secure: deps.config.cookieSecure,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: SESSION_MAX_AGE_MS,
+      });
+
+      if (req.method === 'GET' || req.query['redirect'] === 'true') {
+        const returnTo = validateSafeReturnTo(req.query['returnTo'], '/projects');
+        const targetUrl = new URL(returnTo, deps.config.appOrigin);
+        res.redirect(302, targetUrl.toString());
+        return;
+      }
+
+      res.json({
+        ok: true,
+        user: {
+          id: result.userId,
+          email: result.email,
+          displayName: result.displayName,
+        },
+        csrfToken,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   router.get('/google/start', (req, res) => {
     const returnTo = validateSafeReturnTo(req.query['returnTo'], '/projects');
     const state = generateOAuthToken(24);

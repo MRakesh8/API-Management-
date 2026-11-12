@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import {
+  buildFingerprintKeyring,
+  buildKekKeyring,
+  type CredentialFingerprintKeyring,
+  type KekKeyring,
+} from '@nova/security';
 
 const envSchema = z
   .object({
@@ -19,6 +25,13 @@ const envSchema = z
     GOOGLE_CLIENT_ID: z.string().min(1),
     GOOGLE_CLIENT_SECRET: z.string().min(1),
     GOOGLE_REDIRECT_URI: z.string().url(),
+    MASTER_KEK: z.string().min(32).default('nova-master-kek-must-be-at-least-32-bytes-long!'),
+    MASTER_KEK_VERSION: z.coerce.number().int().min(1).default(1),
+    CREDENTIAL_FINGERPRINT_SECRET: z
+      .string()
+      .min(32)
+      .default('nova-credential-fingerprint-secret-32b!'),
+    CREDENTIAL_FINGERPRINT_CURRENT_VERSION: z.coerce.number().int().min(1).default(1),
   })
   .refine((data) => Boolean(data.CONTROL_PLANE_DATABASE_URL ?? data.DATABASE_URL), {
     message: 'CONTROL_PLANE_DATABASE_URL (or DATABASE_URL in dev/test) is required.',
@@ -39,11 +52,45 @@ export interface ControlPlaneConfig {
   googleClientId: string;
   googleClientSecret: string;
   googleRedirectUri: string;
+  masterKek: string;
+  masterKekVersion: number;
+  credentialFingerprintSecret: string;
+  credentialFingerprintCurrentVersion: number;
+  kekKeyring: KekKeyring;
+  fingerprintKeyring: CredentialFingerprintKeyring;
 }
 
 export function loadControlPlaneConfig(env: NodeJS.ProcessEnv = process.env): ControlPlaneConfig {
   const parsed = envSchema.parse(env);
   const databaseUrl = parsed.CONTROL_PLANE_DATABASE_URL ?? parsed.DATABASE_URL!;
+
+  // Build versioned secret maps from env if present (e.g. MASTER_KEK_V2, etc.)
+  const kekVersioned: Record<number, string> = {};
+  const fpVersioned: Record<number, string> = {};
+  for (const [key, val] of Object.entries(env)) {
+    if (!val) continue;
+    const kekMatch = /^MASTER_KEK_V(\d+)$/.exec(key);
+    if (kekMatch) {
+      kekVersioned[Number(kekMatch[1])] = val;
+    }
+    const fpMatch = /^CREDENTIAL_FINGERPRINT_SECRET_V(\d+)$/.exec(key);
+    if (fpMatch) {
+      fpVersioned[Number(fpMatch[1])] = val;
+    }
+  }
+
+  const kekKeyring = buildKekKeyring(
+    parsed.MASTER_KEK,
+    kekVersioned,
+    parsed.MASTER_KEK_VERSION,
+  );
+
+  const fingerprintKeyring = buildFingerprintKeyring(
+    parsed.CREDENTIAL_FINGERPRINT_SECRET,
+    fpVersioned,
+    parsed.CREDENTIAL_FINGERPRINT_CURRENT_VERSION,
+  );
+
   return {
     nodeEnv: parsed.NODE_ENV,
     port: parsed.CONTROL_PLANE_PORT,
@@ -60,5 +107,11 @@ export function loadControlPlaneConfig(env: NodeJS.ProcessEnv = process.env): Co
     googleClientId: parsed.GOOGLE_CLIENT_ID,
     googleClientSecret: parsed.GOOGLE_CLIENT_SECRET,
     googleRedirectUri: parsed.GOOGLE_REDIRECT_URI,
+    masterKek: parsed.MASTER_KEK,
+    masterKekVersion: parsed.MASTER_KEK_VERSION,
+    credentialFingerprintSecret: parsed.CREDENTIAL_FINGERPRINT_SECRET,
+    credentialFingerprintCurrentVersion: parsed.CREDENTIAL_FINGERPRINT_CURRENT_VERSION,
+    kekKeyring,
+    fingerprintKeyring,
   };
 }

@@ -35,3 +35,23 @@ export {
   verifyCsrfToken,
   type GeneratedSessionCredentials,
 } from './session.js';
+export {
+  buildDekAad,
+  buildKekKeyring,
+  buildSecretAad,
+  decryptCredentialSecret,
+  encryptCredentialSecret,
+  type DecryptCredentialInput,
+  type EncryptCredentialInput,
+  type EncryptedCredentialOutput,
+  type KekKeyring,
+} from './envelope.js';
+export {
+  buildFingerprintKeyring,
+  computeAllCredentialFingerprints,
+  computeCredentialFingerprint,
+  maskApiKey,
+  type CredentialFingerprintKeyring,
+  type VersionedFingerprint,
+} from './fingerprint.js';
+export { sanitizeProviderErrorMessage } from './sanitize.js';
