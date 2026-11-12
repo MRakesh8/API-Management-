@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/cp/:path*",
+      "destination": "https://CONTROL_PLANE_HOST_PLACEHOLDER/api/cp/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

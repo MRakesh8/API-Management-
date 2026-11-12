@@ -1,0 +1,37 @@
+{
+  "name": "nova-ai-api-hub",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "NOVA AI API HUB — Multi-provider AI API gateway, intelligent health-scored routing, and management platform",
+  "packageManager": "pnpm@11.5.2",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r --workspace-concurrency=4 build",
+    "typecheck": "pnpm -r --workspace-concurrency=4 typecheck",
+    "lint": "eslint .",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "playwright test",
+    "test": "pnpm test:unit && pnpm test:integration",
+    "db:migrate": "pnpm --filter @nova/database migrate",
+    "dev:control-plane": "pnpm --filter @nova/control-plane dev",
+    "dev:gateway": "pnpm --filter @nova/gateway dev",
+    "dev:dashboard": "pnpm --filter @nova/dashboard dev"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.20.0",
+    "@playwright/test": "^1.50.1",
+    "@types/node": "^22.10.5",
+    "@types/supertest": "^6.0.2",
+    "eslint": "^9.20.0",
+    "jose": "^6.0.10",
+    "supertest": "^7.0.0",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.24.1",
+    "vitest": "^3.0.7"
+  }
+}
