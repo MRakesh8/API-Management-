@@ -36,6 +36,13 @@ export const providerCredentials = pgTable(
     lastValidationStartedAt: timestamp('last_validation_started_at', { withTimezone: true }),
     lastValidationError: text('last_validation_error'),
     discoveredModelsJson: jsonb('discovered_models_json').$type<Record<string, unknown>[]>().notNull().default([]),
+    healthStatus: text('health_status').notNull().default('unknown'),
+    lastHealthCheckedAt: timestamp('last_health_checked_at', { withTimezone: true }),
+    lastHealthyAt: timestamp('last_healthy_at', { withTimezone: true }),
+    consecutiveFailureCount: integer('consecutive_failure_count').notNull().default(0),
+    lastFailureReason: text('last_failure_reason'),
+    lastFailureClassification: text('last_failure_classification'),
+    healthLatencyMs: integer('health_latency_ms'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -53,6 +60,7 @@ export const providerCredentials = pgTable(
       table.providerId,
     ),
     index('provider_credentials_project_provider_status_idx').on(table.projectId, table.providerId, table.status),
+    index('provider_credentials_project_health_idx').on(table.projectId, table.healthStatus),
   ],
 );
 

@@ -73,21 +73,38 @@ export function createAuthRoutes(deps: {
     });
   });
 
-  router.all('/dev-login', async (req, res, next) => {
+  router.post('/dev-login', async (req, res, next) => {
     try {
-      if (deps.config.nodeEnv === 'production' && process.env['ALLOW_DEV_LOGIN'] !== 'true') {
-        throw new HttpError(403, 'DEV_LOGIN_DISABLED', 'Developer login is only available in development.');
+      // Security Invariant: Development login is strictly forbidden in production.
+      // Cannot be bypassed by environment flags. Always returns 404 in production.
+      if (deps.config.nodeEnv === 'production') {
+        throw new HttpError(404, 'NOT_FOUND', 'Endpoint not found.');
       }
 
-      const email =
-        typeof req.body?.email === 'string' && req.body.email.length > 0
-          ? req.body.email
-          : 'dev@nova.local';
-      const displayName =
-        typeof req.body?.displayName === 'string' && req.body.displayName.length > 0
-          ? req.body.displayName
-          : 'Local Developer';
-      const providerSubject = `dev-user-${email}`;
+      // Security Invariant: Fixed, non-spoofable developer identity in development.
+      // In test mode only, allow reserved test domains to support multi-tenant integration test fixtures.
+      let email = 'dev@nova.local';
+      let displayName = 'Local Developer';
+
+      if (deps.config.nodeEnv === 'test' && typeof req.body?.email === 'string') {
+        const candidate = req.body.email.trim().toLowerCase();
+        if (
+          candidate.endsWith('@example.com') ||
+          candidate.endsWith('@test.local') ||
+          candidate.endsWith('@nova.local')
+        ) {
+          email = candidate;
+          if (typeof req.body?.displayName === 'string' && req.body.displayName.trim().length > 0) {
+            displayName = req.body.displayName.trim();
+          }
+        }
+      }
+
+      // Security Invariant: Uses dedicated 'local-dev-' subject prefix.
+      // Real Google OAuth subjects are strictly numeric digits, so they can NEVER
+      // collide with local-dev subjects in the oauth_accounts table.
+      const provider = 'google';
+      const providerSubject = `local-dev-${email}`;
 
       const sessionToken = generateOAuthToken(32);
       const sessionTokenHash = hashSessionToken(sessionToken, deps.config.sessionSecret);
@@ -96,6 +113,7 @@ export function createAuthRoutes(deps: {
       const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_MS);
 
       const result = await upsertGoogleUserAndCreateSession(deps.dbConn.db, {
+        provider,
         providerSubject,
         email,
         displayName,
@@ -125,13 +143,6 @@ export function createAuthRoutes(deps: {
         path: '/',
         maxAge: SESSION_MAX_AGE_MS,
       });
-
-      if (req.method === 'GET' || req.query['redirect'] === 'true') {
-        const returnTo = validateSafeReturnTo(req.query['returnTo'], '/projects');
-        const targetUrl = new URL(returnTo, deps.config.appOrigin);
-        res.redirect(302, targetUrl.toString());
-        return;
-      }
 
       res.json({
         ok: true,

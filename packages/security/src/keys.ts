@@ -8,13 +8,64 @@ const PREFIX_BY_ENV: Record<NovaKeyEnvironment, string> = {
   test: 'nova_pk_test_',
 };
 
-const NOVA_KEY_REGEX = /^nova_pk_(live|test)_[A-Za-z0-9_-]{32,128}$/;
+const NOVA_KEY_REGEX = /^nova_pk_(live|test)_[A-Za-z0-9_-]{32,256}$/;
 
 export interface GeneratedNovaProjectKey {
   plaintext: string;
   keyPrefix: string;
   keyLast4: string;
   keyHash: string;
+}
+
+export interface PlaygroundTokenPayload {
+  projectId: string;
+  keyId?: string;
+  expiresAt: number;
+}
+
+export function createPlaygroundToken(
+  payload: { projectId: string; keyId?: string; expiresInMs?: number },
+  pepper: string,
+): string {
+  const expiresAt = Date.now() + (payload.expiresInMs ?? 24 * 60 * 60 * 1000);
+  const data = JSON.stringify({
+    p: payload.projectId,
+    k: payload.keyId || '',
+    e: expiresAt,
+  });
+  const encoded = Buffer.from(data).toString('base64url');
+  const sig = hmacSha256Hex(pepper, `pg:${encoded}`).slice(0, 32);
+  return `nova_pk_live_pg_${encoded}_${sig}`;
+}
+
+export function verifyPlaygroundToken(
+  token: string,
+  pepper: string,
+): PlaygroundTokenPayload | null {
+  if (!token.startsWith('nova_pk_live_pg_')) return null;
+  const rest = token.slice('nova_pk_live_pg_'.length);
+  const lastUnderscore = rest.lastIndexOf('_');
+  if (lastUnderscore <= 0) return null;
+
+  const encoded = rest.slice(0, lastUnderscore);
+  const sig = rest.slice(lastUnderscore + 1);
+  const expectedSig = hmacSha256Hex(pepper, `pg:${encoded}`).slice(0, 32);
+  if (!constantTimeEqualHex(sig, expectedSig)) return null;
+
+  try {
+    const raw = Buffer.from(encoded, 'base64url').toString('utf8');
+    const parsed = JSON.parse(raw);
+    if (!parsed.p || typeof parsed.e !== 'number' || parsed.e <= Date.now()) {
+      return null;
+    }
+    return {
+      projectId: parsed.p,
+      keyId: parsed.k || undefined,
+      expiresAt: parsed.e,
+    };
+  } catch {
+    return null;
+  }
 }
 
 /**

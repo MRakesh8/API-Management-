@@ -12,9 +12,11 @@ import {
   createOptionalSessionMiddleware,
 } from './middleware.js';
 import { createGoogleOidcProvider, type GoogleOidcProvider } from './oidcClient.js';
+import { createAnalyticsRoutes } from './routes/analytics.routes.js';
 import { createAuthRoutes } from './routes/auth.routes.js';
 import { createCredentialRoutes } from './routes/credentials.routes.js';
 import { createGroupRoutes } from './routes/groups.routes.js';
+import { createHealthRoutes } from './routes/health.routes.js';
 import { createProjectRoutes } from './routes/projects.routes.js';
 import { createProviderRoutes } from './routes/providers.routes.js';
 import { createPublicRoutes } from './routes/public.routes.js';
@@ -26,6 +28,8 @@ export interface ControlPlaneDeps {
   logger: Logger;
   oidcProvider?: GoogleOidcProvider;
   disableRateLimit?: boolean;
+  fetchImpl?: typeof fetch;
+  lookupFn?: (hostname: string, options: { all: boolean }) => Promise<Array<{ address: string; family: number }>>;
 }
 
 export function createControlPlaneApp(deps: ControlPlaneDeps): Express {
@@ -41,7 +45,7 @@ export function createControlPlaneApp(deps: ControlPlaneDeps): Express {
       credentials: true,
     }),
   );
-  app.use(express.json({ limit: '256kb' }));
+  app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
 
   if (!deps.disableRateLimit) {
@@ -95,6 +99,7 @@ export function createControlPlaneApp(deps: ControlPlaneDeps): Express {
       config: deps.config,
       dbConn: deps.dbConn,
       cache,
+      disableRateLimit: deps.disableRateLimit,
     }),
   );
   app.use(
@@ -103,6 +108,25 @@ export function createControlPlaneApp(deps: ControlPlaneDeps): Express {
       config: deps.config,
       dbConn: deps.dbConn,
       cache,
+    }),
+  );
+  app.use(
+    '/api/cp',
+    createHealthRoutes({
+      config: deps.config,
+      dbConn: deps.dbConn,
+      cache,
+      logger: deps.logger,
+      disableRateLimit: deps.disableRateLimit,
+      fetchImpl: deps.fetchImpl,
+      lookupFn: deps.lookupFn,
+    }),
+  );
+  app.use(
+    '/api/cp',
+    createAnalyticsRoutes({
+      config: deps.config,
+      dbConn: deps.dbConn,
     }),
   );
 

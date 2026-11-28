@@ -1,34 +1,53 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  Activity,
   AlertCircle,
   ArrowLeft,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   Cpu,
+  Download,
+  Edit3,
+  GitMerge,
+  History,
   KeyRound,
   Layers,
   Loader2,
   Lock,
+  Pencil,
   Plus,
   Power,
   RefreshCw,
   Shield,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Trash2,
+  Upload,
   XCircle,
 } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AddCredentialModal } from '../../components/AddCredentialModal';
+import { AdvancedRoutingModal } from '../../components/AdvancedRoutingModal';
 import { AssignCredentialModal } from '../../components/AssignCredentialModal';
+import { CloneProjectModal } from '../../components/CloneProjectModal';
 import { CreateGroupModal } from '../../components/CreateGroupModal';
+import { DeleteProjectModal } from '../../components/DeleteProjectModal';
 import { DiscoveredModelsModal } from '../../components/DiscoveredModelsModal';
+import { ExportConfigModal } from '../../components/ExportConfigModal';
+import { HealthHistoryModal } from '../../components/HealthHistoryModal';
+import { HealthStatusBadge } from '../../components/HealthStatusBadge';
+import { ImportConfigModal } from '../../components/ImportConfigModal';
+import { RenameProjectModal } from '../../components/RenameProjectModal';
 import { RotateCredentialModal } from '../../components/RotateCredentialModal';
 import { useAuth } from '../../context/AuthContext';
+import { useUiMode } from '../../context/UiModeContext';
 import {
   cpApi,
   type ApiGroupItem,
+  type AuditLogItem,
   type ProjectApiKeyItem,
   type ProjectItem,
   type ProviderCredentialItem,
@@ -36,11 +55,21 @@ import {
 
 export function ProjectDetailPage() {
   const { projectId } = useParams<{ projectId: string }>();
+  const navigate = useNavigate();
   const { authenticated, loading: authLoading, openAuthModal } = useAuth();
+  const { isSimple } = useUiMode();
   const [project, setProject] = useState<ProjectItem | null>(null);
-  const [activeTab, setActiveTab] = useState<'keys' | 'groups' | 'credentials'>('keys');
+  const [activeTab, setActiveTab] = useState<'keys' | 'groups' | 'credentials' | 'audit'>('keys');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Modals
+  const [isRenameOpen, setIsRenameOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isCloneOpen, setIsCloneOpen] = useState(false);
+  const [isExportOpen, setIsExportOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
+  const [selectedGroupForRouting, setSelectedGroupForRouting] = useState<ApiGroupItem | null>(null);
 
   // Tab 1: Keys
   const [keys, setKeys] = useState<ProjectApiKeyItem[]>([]);
@@ -51,17 +80,136 @@ export function ProjectDetailPage() {
 
   // Tab 2: Groups
   const [groups, setGroups] = useState<ApiGroupItem[]>([]);
+  const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
   const [selectedGroupForAssign, setSelectedGroupForAssign] = useState<ApiGroupItem | null>(null);
 
   // Tab 3: Credentials
   const [credentials, setCredentials] = useState<ProviderCredentialItem[]>([]);
+  const [selectedCredIds, setSelectedCredIds] = useState<string[]>([]);
   const [isAddCredentialOpen, setIsAddCredentialOpen] = useState(false);
   const [selectedCredentialForRotate, setSelectedCredentialForRotate] =
     useState<ProviderCredentialItem | null>(null);
   const [selectedCredentialForModels, setSelectedCredentialForModels] =
     useState<ProviderCredentialItem | null>(null);
+  const [selectedCredentialForHealth, setSelectedCredentialForHealth] =
+    useState<ProviderCredentialItem | null>(null);
   const [validatingId, setValidatingId] = useState<string | null>(null);
+  const [checkingHealthId, setCheckingHealthId] = useState<string | null>(null);
+
+  // Tab 4: Audit Logs
+  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [bulkProcessing, setBulkProcessing] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleCopyText = (text: string, id: string) => {
+    void navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const handleCopyKeyOrToken = async (keyId: string, fallbackMask: string) => {
+    try {
+      if (projectId) {
+        const res = await cpApi.getPlaygroundToken(projectId, keyId);
+        if (res.token) {
+          await navigator.clipboard.writeText(res.token);
+          setCopiedId(keyId);
+          setTimeout(() => setCopiedId(null), 2000);
+          return;
+        }
+      }
+    } catch {
+      // fallback
+    }
+    await navigator.clipboard.writeText(fallbackMask);
+    setCopiedId(keyId);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const loadAuditLogs = useCallback(async () => {
+    if (!projectId) return;
+    setAuditLoading(true);
+    try {
+      const res = await cpApi.getProjectAuditLogs(projectId);
+      setAuditLogs(res.logs);
+    } catch {
+      // non-fatal
+    } finally {
+      setAuditLoading(false);
+    }
+  }, [projectId]);
+
+  useEffect(() => {
+    if (activeTab === 'audit' && projectId) {
+      void loadAuditLogs();
+    }
+  }, [activeTab, projectId, loadAuditLogs]);
+
+  const handleToggleSelectAllCreds = () => {
+    if (selectedCredIds.length === credentials.length) {
+      setSelectedCredIds([]);
+    } else {
+      setSelectedCredIds(credentials.map((c) => c.id));
+    }
+  };
+
+  const handleToggleCredSelect = (id: string) => {
+    setSelectedCredIds((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
+    );
+  };
+
+  const handleBulkCredentialAction = async (action: 'enable' | 'disable') => {
+    if (!projectId || selectedCredIds.length === 0 || bulkProcessing) return;
+    setBulkProcessing(true);
+    setError(null);
+    try {
+      await cpApi.bulkUpdateCredentials(projectId, {
+        credentialIds: selectedCredIds,
+        action,
+      });
+      setSelectedCredIds([]);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Bulk operation failed.');
+    } finally {
+      setBulkProcessing(false);
+    }
+  };
+
+  const handleToggleSelectAllGroups = () => {
+    if (selectedGroupIds.length === groups.length) {
+      setSelectedGroupIds([]);
+    } else {
+      setSelectedGroupIds(groups.map((g) => g.id));
+    }
+  };
+
+  const handleToggleGroupSelect = (id: string) => {
+    setSelectedGroupIds((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
+    );
+  };
+
+  const handleBulkGroupAction = async (action: 'enable' | 'disable') => {
+    if (!projectId || selectedGroupIds.length === 0 || bulkProcessing) return;
+    setBulkProcessing(true);
+    setError(null);
+    try {
+      await cpApi.bulkUpdateGroups(projectId, {
+        groupIds: selectedGroupIds,
+        action,
+      });
+      setSelectedGroupIds([]);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Bulk operation failed.');
+    } finally {
+      setBulkProcessing(false);
+    }
+  };
 
   const loadData = useCallback(async () => {
     if (!projectId) return;
@@ -171,6 +319,20 @@ export function ProjectDetailPage() {
     }
   };
 
+  const handleCheckCredentialHealth = async (credId: string) => {
+    if (!projectId || checkingHealthId) return;
+    setCheckingHealthId(credId);
+    setError(null);
+    try {
+      await cpApi.triggerCredentialHealthCheck(projectId, credId);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Health check failed.');
+    } finally {
+      setCheckingHealthId(null);
+    }
+  };
+
   const handleDeleteCredential = async (credId: string) => {
     if (!projectId) return;
     if (!confirm('Are you sure you want to delete this credential? It will be removed from all groups.'))
@@ -244,8 +406,18 @@ export function ProjectDetailPage() {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold tracking-tight text-white">
+              <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
                 {project ? project.name : 'Loading project...'}
+                {project && (
+                  <button
+                    onClick={() => setIsRenameOpen(true)}
+                    title="Rename Project"
+                    data-testid="project-title-rename-btn"
+                    className="rounded-lg p-1 text-slate-500 hover:text-amber-400 hover:bg-slate-800 transition"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                )}
               </h1>
               {project && (
                 <span
@@ -263,14 +435,62 @@ export function ProjectDetailPage() {
               <p className="mt-1 text-sm text-slate-400">{project.description}</p>
             )}
           </div>
-          <button
-            onClick={() => void loadData()}
-            disabled={loading}
-            className="self-start sm:self-auto flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <button
+              onClick={() => setIsRenameOpen(true)}
+              title="Rename Project"
+              data-testid="project-rename-action-btn"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-slate-900/60 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-amber-300 transition"
+            >
+              <Pencil className="h-3.5 w-3.5 text-amber-400" />
+              Rename
+            </button>
+            <button
+              onClick={() => setIsCloneOpen(true)}
+              title="Clone Project"
+              data-testid="project-clone-action-btn"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
+            >
+              <Copy className="h-3.5 w-3.5 text-cyan-400" />
+              Clone
+            </button>
+            <button
+              onClick={() => setIsExportOpen(true)}
+              title="Export Configuration"
+              data-testid="project-export-action-btn"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
+            >
+              <Download className="h-3.5 w-3.5 text-indigo-400" />
+              Export
+            </button>
+            <button
+              onClick={() => setIsImportOpen(true)}
+              title="Import Configuration"
+              data-testid="project-import-action-btn"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
+            >
+              <Upload className="h-3.5 w-3.5 text-emerald-400" />
+              Import
+            </button>
+            <button
+              onClick={() => void loadData()}
+              disabled={loading}
+              title="Refresh Data"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
+            <button
+              onClick={() => setIsDeleteOpen(true)}
+              title="Delete Project"
+              data-testid="project-delete-action-btn"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
+            >
+              <Trash2 className="h-3.5 w-3.5 text-rose-400" />
+              Delete Project
+            </button>
+          </div>
         </div>
       </div>
 
@@ -280,6 +500,146 @@ export function ProjectDetailPage() {
           <span>{error}</span>
         </div>
       )}
+
+      {/* Beginner Quickstart Checklist Banner */}
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-cyan-500/15 text-cyan-400">
+              <Sparkles className="h-3.5 w-3.5" />
+            </span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
+              Project Onboarding Roadmap
+            </span>
+          </div>
+          {keys.length > 0 && credentials.length > 0 && (
+            <Link
+              to={`/playground?project=${projectId}`}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400 transition shadow-sm"
+            >
+              Test in Playground →
+            </Link>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          {/* Step 1 */}
+          <div
+            className={`flex items-start gap-3 rounded-xl border p-3.5 ${
+              credentials.length > 0
+                ? 'border-emerald-500/20 bg-emerald-950/10 text-emerald-300'
+                : 'border-cyan-500/30 bg-cyan-950/20 text-cyan-200'
+            }`}
+          >
+            <div
+              className={`mt-0.5 rounded-full p-1 ${
+                credentials.length > 0
+                  ? 'bg-emerald-500/20 text-emerald-400'
+                  : 'bg-cyan-500/20 text-cyan-400'
+              }`}
+            >
+              {credentials.length > 0 ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : (
+                <Shield className="h-3.5 w-3.5" />
+              )}
+            </div>
+            <div className="flex-1">
+              <div className="font-semibold text-white">1. Connect Provider Key</div>
+              <p className="mt-0.5 text-slate-400 text-[11px]">
+                {credentials.length > 0
+                  ? `${credentials.length} provider key(s) secured.`
+                  : 'Add OpenAI, Gemini, or Groq API key.'}
+              </p>
+              {credentials.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('credentials');
+                    setIsAddCredentialOpen(true);
+                  }}
+                  className="mt-2 text-cyan-400 hover:underline font-medium text-xs flex items-center gap-1"
+                >
+                  + Connect Key Now
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Step 2 */}
+          <div
+            className={`flex items-start gap-3 rounded-xl border p-3.5 ${
+              keys.length > 0
+                ? 'border-emerald-500/20 bg-emerald-950/10 text-emerald-300'
+                : 'border-slate-800 bg-slate-950/40 text-slate-300'
+            }`}
+          >
+            <div
+              className={`mt-0.5 rounded-full p-1 ${
+                keys.length > 0
+                  ? 'bg-emerald-500/20 text-emerald-400'
+                  : 'bg-slate-800 text-slate-400'
+              }`}
+            >
+              {keys.length > 0 ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : (
+                <KeyRound className="h-3.5 w-3.5" />
+              )}
+            </div>
+            <div className="flex-1">
+              <div className="font-semibold text-white">2. Create NOVA Key</div>
+              <p className="mt-0.5 text-slate-400 text-[11px]">
+                {keys.length > 0
+                  ? `${keys.length} client key(s) active.`
+                  : 'Generate the key your app will use.'}
+              </p>
+              {keys.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('keys')}
+                  className="mt-2 text-cyan-400 hover:underline font-medium text-xs flex items-center gap-1"
+                >
+                  Generate Key Below
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Step 3 */}
+          <div
+            className={`flex items-start gap-3 rounded-xl border p-3.5 ${
+              keys.length > 0 && credentials.length > 0
+                ? 'border-cyan-500/30 bg-cyan-950/20 text-cyan-200'
+                : 'border-slate-800 bg-slate-950/40 text-slate-400'
+            }`}
+          >
+            <div
+              className={`mt-0.5 rounded-full p-1 ${
+                keys.length > 0 && credentials.length > 0
+                  ? 'bg-cyan-500/20 text-cyan-400'
+                  : 'bg-slate-800 text-slate-500'
+              }`}
+            >
+              <Cpu className="h-3.5 w-3.5" />
+            </div>
+            <div className="flex-1">
+              <div className="font-semibold text-white">3. Test in Playground</div>
+              <p className="mt-0.5 text-slate-400 text-[11px]">
+                Make a test AI call with real-time SSE streaming.
+              </p>
+              {keys.length > 0 && credentials.length > 0 && (
+                <Link
+                  to={`/playground?project=${projectId}`}
+                  className="mt-2 text-cyan-400 hover:underline font-medium text-xs inline-flex items-center gap-1"
+                >
+                  Go to Playground →
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Tabs Navigation */}
       <div className="border-b border-slate-800">
@@ -312,6 +672,11 @@ export function ProjectDetailPage() {
             <span className="ml-1.5 rounded-full bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-300">
               {groups.length}
             </span>
+            {isSimple && (
+              <span className="rounded bg-slate-800/80 px-1.5 py-0.5 text-[10px] text-slate-400 font-normal">
+                Advanced
+              </span>
+            )}
           </button>
 
           <button
@@ -327,6 +692,19 @@ export function ProjectDetailPage() {
             <span className="ml-1.5 rounded-full bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-300">
               {credentials.length}
             </span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('audit')}
+            data-testid="tab-audit-logs"
+            className={`flex items-center gap-2 border-b-2 py-3 px-1 text-sm font-medium transition-colors ${
+              activeTab === 'audit'
+                ? 'border-indigo-500 text-indigo-400'
+                : 'border-transparent text-slate-400 hover:border-slate-700 hover:text-slate-300'
+            }`}
+          >
+            <History className="h-4 w-4" />
+            Activity & Audit Logs
           </button>
         </nav>
       </div>
@@ -420,7 +798,23 @@ export function ProjectDetailPage() {
                     {keys.map((k) => (
                       <tr key={k.id} className="hover:bg-slate-800/20">
                         <td className="py-3.5 px-4 font-medium text-white">{k.name}</td>
-                        <td className="py-3.5 px-4 font-mono text-slate-300">{k.maskedKey}</td>
+                        <td className="py-3.5 px-4 font-mono text-slate-300">
+                          <div className="flex items-center gap-2">
+                            <span>{k.maskedKey}</span>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyKeyOrToken(k.id, k.maskedKey)}
+                              title="Copy API Key"
+                              className="rounded p-1 text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                            >
+                              {copiedId === k.id ? (
+                                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        </td>
                         <td className="py-3.5 px-4">
                           <span
                             className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
@@ -443,7 +837,7 @@ export function ProjectDetailPage() {
                             <>
                               <button
                                 onClick={() => handleRotateKey(k.id)}
-                                title="Rotate Key"
+                                title="Rewrite / Rotate Key"
                                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
                               >
                                 <RefreshCw className="h-4 w-4" />
@@ -478,13 +872,72 @@ export function ProjectDetailPage() {
                 Organize credentials into same-provider or mixed-provider pools for failover routing.
               </p>
             </div>
-            <button
-              onClick={() => setIsCreateGroupOpen(true)}
-              className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-medium text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500"
-            >
-              <Plus className="h-4 w-4" /> Create API Group
-            </button>
+            <div className="flex items-center gap-3">
+              {groups.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleToggleSelectAllGroups}
+                  className="text-xs text-slate-400 hover:text-white"
+                >
+                  {selectedGroupIds.length === groups.length ? 'Deselect All' : 'Select All'}
+                </button>
+              )}
+              <button
+                onClick={() => setIsCreateGroupOpen(true)}
+                className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-medium text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500"
+              >
+                <Plus className="h-4 w-4" /> Create API Group
+              </button>
+            </div>
           </div>
+
+          {isSimple && (
+            <div className="rounded-xl border border-indigo-500/20 bg-indigo-950/20 p-4 text-xs text-indigo-200 flex items-start gap-3">
+              <Layers className="h-4 w-4 shrink-0 mt-0.5 text-indigo-400" />
+              <div>
+                <strong>How API Groups work:</strong> Groups let you pool multiple provider keys (e.g. 2 OpenAI keys + 1 Groq key) for weighted load balancing and failover routing.
+                <p className="mt-1 text-slate-400">
+                  <em>Beginner note:</em> If you only have one key or want standard direct routing, NOVA automatically routes to your active vault credentials without needing any groups.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Bulk groups action bar */}
+          {selectedGroupIds.length > 0 && (
+            <div className="flex items-center justify-between rounded-xl border border-cyan-500/30 bg-cyan-950/30 px-4 py-2 text-xs">
+              <span className="font-medium text-cyan-300">
+                {selectedGroupIds.length} group(s) selected
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleBulkGroupAction('enable')}
+                  disabled={bulkProcessing}
+                  data-testid="bulk-enable-groups-btn"
+                  className="rounded-lg bg-emerald-600 px-3 py-1 font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
+                >
+                  Enable Selected
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleBulkGroupAction('disable')}
+                  disabled={bulkProcessing}
+                  data-testid="bulk-disable-groups-btn"
+                  className="rounded-lg bg-slate-800 px-3 py-1 font-medium text-slate-300 hover:bg-slate-700 disabled:opacity-50"
+                >
+                  Disable Selected
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedGroupIds([])}
+                  className="text-slate-400 hover:text-white"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          )}
 
           {groups.length === 0 ? (
             <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-12 text-center">
@@ -510,6 +963,12 @@ export function ProjectDetailPage() {
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-800 pb-3">
                     <div>
                       <div className="flex items-center gap-3">
+                        <input
+                          type="checkbox"
+                          checked={selectedGroupIds.includes(g.id)}
+                          onChange={() => handleToggleGroupSelect(g.id)}
+                          className="h-4 w-4 rounded border-slate-700 bg-slate-900 text-cyan-500 focus:ring-cyan-500"
+                        />
                         <span className="text-base font-semibold text-white">{g.name}</span>
                         {/* Composition Badge */}
                         <span
@@ -530,6 +989,23 @@ export function ProjectDetailPage() {
                         <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300">
                           Tier {g.priorityTier} &bull; W: {g.weight}
                         </span>
+                        <span className="rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[10px] font-medium text-emerald-400 capitalize">
+                          {(g.routingStrategy || 'health_priority').replace('_', ' ')}
+                        </span>
+                        {g.failoverEnabled !== false ? (
+                          <span className="rounded-full bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 text-[10px] font-medium text-cyan-400">
+                            Failover (max {g.maxFailoverAttempts ?? 3})
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-slate-800 border border-slate-700 px-2 py-0.5 text-[10px] font-medium text-slate-400">
+                            Failover Off
+                          </span>
+                        )}
+                        {g.circuitBreakerEnabled !== false && (
+                          <span className="rounded-full bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 text-[10px] font-medium text-amber-400">
+                            CB Active
+                          </span>
+                        )}
                       </div>
                       {g.description && (
                         <p className="mt-1 text-xs text-slate-400">{g.description}</p>
@@ -537,6 +1013,14 @@ export function ProjectDetailPage() {
                     </div>
 
                     <div className="flex items-center gap-2 self-start sm:self-auto">
+                      <button
+                        onClick={() => setSelectedGroupForRouting(g)}
+                        title="Routing & Failover Settings"
+                        data-testid={`group-routing-settings-btn-${g.id}`}
+                        className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-700"
+                      >
+                        <GitMerge className="h-3.5 w-3.5 text-cyan-400" /> Settings
+                      </button>
                       <button
                         onClick={() => setSelectedGroupForAssign(g)}
                         className="flex items-center gap-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-medium text-indigo-300 hover:bg-indigo-500/20"
@@ -617,6 +1101,51 @@ export function ProjectDetailPage() {
             </button>
           </div>
 
+          {isSimple && (
+            <div className="rounded-xl border border-cyan-500/20 bg-cyan-950/20 p-4 text-xs text-cyan-200 flex items-start gap-3">
+              <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-cyan-400" />
+              <div>
+                <strong>Zero-Exposure Envelope Encryption:</strong> External provider keys (OpenAI, Gemini, Groq) are sealed with AES-256-GCM encryption. Decrypted keys exist only in volatile memory during model execution and are never returned to clients, logged, or sent in headers.
+              </div>
+            </div>
+          )}
+
+          {/* Bulk credentials action bar */}
+          {selectedCredIds.length > 0 && (
+            <div className="flex items-center justify-between rounded-xl border border-cyan-500/30 bg-cyan-950/30 px-4 py-2 text-xs">
+              <span className="font-medium text-cyan-300">
+                {selectedCredIds.length} credential(s) selected
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleBulkCredentialAction('enable')}
+                  disabled={bulkProcessing}
+                  data-testid="bulk-enable-creds-btn"
+                  className="rounded-lg bg-emerald-600 px-3 py-1 font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
+                >
+                  Enable Selected
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleBulkCredentialAction('disable')}
+                  disabled={bulkProcessing}
+                  data-testid="bulk-disable-creds-btn"
+                  className="rounded-lg bg-slate-800 px-3 py-1 font-medium text-slate-300 hover:bg-slate-700 disabled:opacity-50"
+                >
+                  Disable Selected
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCredIds([])}
+                  className="text-slate-400 hover:text-white"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60">
             {credentials.length === 0 ? (
               <div className="p-12 text-center">
@@ -637,11 +1166,22 @@ export function ProjectDetailPage() {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-800/40 text-slate-400 border-b border-slate-800">
                     <tr>
+                      <th className="py-3 px-3 w-8">
+                        <input
+                          type="checkbox"
+                          checked={
+                            credentials.length > 0 && selectedCredIds.length === credentials.length
+                          }
+                          onChange={handleToggleSelectAllCreds}
+                          className="h-3.5 w-3.5 rounded border-slate-700 bg-slate-900 text-cyan-500 focus:ring-cyan-500"
+                        />
+                      </th>
                       <th className="py-3 px-4">Credential & Provider</th>
                       <th className="py-3 px-4">Key Mask</th>
                       <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4">Health Status</th>
                       <th className="py-3 px-4">Validation Status</th>
-                      <th className="py-3 px-4">Models Discovered</th>
+                      <th className="py-3 px-4">Models</th>
                       <th className="py-3 px-4">Version</th>
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
@@ -649,6 +1189,14 @@ export function ProjectDetailPage() {
                   <tbody className="divide-y divide-slate-800/60">
                     {credentials.map((c) => (
                       <tr key={c.id} className="hover:bg-slate-800/20">
+                        <td className="py-3.5 px-3">
+                          <input
+                            type="checkbox"
+                            checked={selectedCredIds.includes(c.id)}
+                            onChange={() => handleToggleCredSelect(c.id)}
+                            className="h-3.5 w-3.5 rounded border-slate-700 bg-slate-900 text-cyan-500 focus:ring-cyan-500"
+                          />
+                        </td>
                         <td className="py-3.5 px-4">
                           <div className="font-medium text-white">{c.label}</div>
                           <div className="text-[11px] text-slate-400">
@@ -658,7 +1206,23 @@ export function ProjectDetailPage() {
                             )}
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 font-mono text-slate-300">{c.keyMask}</td>
+                        <td className="py-3.5 px-4 font-mono text-slate-300">
+                          <div className="flex items-center gap-2">
+                            <span>{c.keyMask}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyText(c.keyMask, c.id)}
+                              title="Copy Key Mask"
+                              className="rounded p-1 text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                            >
+                              {copiedId === c.id ? (
+                                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        </td>
                         <td className="py-3.5 px-4">
                           <button
                             onClick={() => handleToggleCredentialStatus(c)}
@@ -672,6 +1236,23 @@ export function ProjectDetailPage() {
                             <Power className="h-3 w-3" />
                             {c.status}
                           </button>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="flex flex-col gap-1">
+                            <HealthStatusBadge
+                              status={c.healthStatus}
+                              latencyMs={c.healthLatencyMs}
+                              failureReason={c.lastFailureReason}
+                            />
+                            {c.lastHealthCheckedAt && (
+                              <span className="text-[10px] text-slate-500">
+                                {new Date(c.lastHealthCheckedAt).toLocaleTimeString([], {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="py-3.5 px-4">
                           <span
@@ -715,6 +1296,23 @@ export function ProjectDetailPage() {
                         </td>
                         <td className="py-3.5 px-4 text-slate-400 font-medium">v{c.secretVersion}</td>
                         <td className="py-3.5 px-4 text-right space-x-1.5">
+                          <button
+                            onClick={() => handleCheckCredentialHealth(c.id)}
+                            disabled={checkingHealthId === c.id || c.status === 'disabled'}
+                            title="Check health now"
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-cyan-400 disabled:opacity-50"
+                          >
+                            <Activity
+                              className={`h-4 w-4 ${checkingHealthId === c.id ? 'animate-spin text-cyan-400' : ''}`}
+                            />
+                          </button>
+                          <button
+                            onClick={() => setSelectedCredentialForHealth(c)}
+                            title="View health check history"
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                          >
+                            <Clock className="h-4 w-4" />
+                          </button>
                           {c.providerSlug === 'gemini' && (
                             <button
                               onClick={() => handleValidateCredential(c.id)}
@@ -729,10 +1327,10 @@ export function ProjectDetailPage() {
                           )}
                           <button
                             onClick={() => setSelectedCredentialForRotate(c)}
-                            title="Rotate Secret"
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                            title="Rewrite / Replace API Key"
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-cyan-400"
                           >
-                            <RefreshCw className="h-4 w-4" />
+                            <Edit3 className="h-4 w-4" />
                           </button>
                           <button
                             onClick={() => handleDeleteCredential(c.id)}
@@ -752,9 +1350,112 @@ export function ProjectDetailPage() {
         </div>
       )}
 
+      {/* TAB 4: Activity & Audit Logs */}
+      {activeTab === 'audit' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-semibold text-white">Project Activity & Change History</h2>
+              <p className="text-xs text-slate-400">
+                Audit trail of changes made to projects, credentials, and API groups.
+              </p>
+            </div>
+            <button
+              onClick={() => void loadAuditLogs()}
+              disabled={auditLoading}
+              className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${auditLoading ? 'animate-spin' : ''}`} />
+              Refresh Logs
+            </button>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60">
+            {auditLogs.length === 0 ? (
+              <div className="p-12 text-center text-xs text-slate-400">
+                <History className="mx-auto h-8 w-8 text-slate-600 mb-2" />
+                {auditLoading ? 'Loading activity history...' : 'No activity records found for this project.'}
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-800/40 text-slate-400 border-b border-slate-800">
+                    <tr>
+                      <th className="py-3 px-4">Timestamp</th>
+                      <th className="py-3 px-4">Action</th>
+                      <th className="py-3 px-4">Resource</th>
+                      <th className="py-3 px-4">Details</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {auditLogs.map((log) => (
+                      <tr key={log.id} className="hover:bg-slate-800/20">
+                        <td className="py-3 px-4 text-slate-400 whitespace-nowrap">
+                          {new Date(log.createdAt).toLocaleString()}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className="rounded-full bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 text-[10px] font-mono text-cyan-300">
+                            {log.action}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 font-mono text-slate-300">
+                          {log.resourceType}
+                        </td>
+                        <td
+                          className="py-3 px-4 font-mono text-[11px] text-slate-400 max-w-xs truncate"
+                          title={JSON.stringify(log.metadataJson)}
+                        >
+                          {JSON.stringify(log.metadataJson)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Modals */}
-      {projectId && (
+      {projectId && project && (
         <>
+          <DeleteProjectModal
+            isOpen={isDeleteOpen}
+            onClose={() => setIsDeleteOpen(false)}
+            project={project}
+            onDeleted={() => navigate('/projects')}
+          />
+          <RenameProjectModal
+            isOpen={isRenameOpen}
+            onClose={() => setIsRenameOpen(false)}
+            project={project}
+            onRenamed={(updated) => setProject(updated)}
+          />
+          <CloneProjectModal
+            isOpen={isCloneOpen}
+            onClose={() => setIsCloneOpen(false)}
+            project={project}
+            onCloned={() => void loadData()}
+          />
+          <ExportConfigModal
+            isOpen={isExportOpen}
+            onClose={() => setIsExportOpen(false)}
+            project={project}
+          />
+          <ImportConfigModal
+            isOpen={isImportOpen}
+            onClose={() => setIsImportOpen(false)}
+            project={project}
+            onImported={() => void loadData()}
+          />
+          <AdvancedRoutingModal
+            isOpen={Boolean(selectedGroupForRouting)}
+            onClose={() => setSelectedGroupForRouting(null)}
+            projectId={projectId}
+            group={selectedGroupForRouting}
+            onUpdated={() => void loadData()}
+          />
           <AddCredentialModal
             isOpen={isAddCredentialOpen}
             onClose={() => setIsAddCredentialOpen(false)}
@@ -772,6 +1473,13 @@ export function ProjectDetailPage() {
             isOpen={Boolean(selectedCredentialForModels)}
             onClose={() => setSelectedCredentialForModels(null)}
             credential={selectedCredentialForModels}
+          />
+          <HealthHistoryModal
+            isOpen={Boolean(selectedCredentialForHealth)}
+            onClose={() => setSelectedCredentialForHealth(null)}
+            projectId={projectId}
+            credential={selectedCredentialForHealth}
+            onCheckCompleted={loadData}
           />
           <CreateGroupModal
             isOpen={isCreateGroupOpen}

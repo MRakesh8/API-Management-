@@ -19,6 +19,12 @@ export function CreateGroupModal({
   const [description, setDescription] = useState('');
   const [priorityTier, setPriorityTier] = useState(1);
   const [weight, setWeight] = useState(100);
+  const [routingStrategy, setRoutingStrategy] = useState<
+    'health_priority' | 'weighted' | 'latency_optimized'
+  >('health_priority');
+  const [failoverEnabled, setFailoverEnabled] = useState(true);
+  const [maxFailoverAttempts, setMaxFailoverAttempts] = useState(3);
+  const [circuitBreakerEnabled, setCircuitBreakerEnabled] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,6 +45,10 @@ export function CreateGroupModal({
         priorityTier,
         weight,
         routingMode: 'hybrid',
+        routingStrategy,
+        failoverEnabled,
+        maxFailoverAttempts,
+        circuitBreakerEnabled,
       });
       setName('');
       setDescription('');
@@ -138,6 +148,65 @@ export function CreateGroupModal({
               />
               <span className="text-[11px] text-slate-500">Traffic distribution factor</span>
             </div>
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-800/40 p-3.5">
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                Routing Strategy
+              </label>
+              <select
+                value={routingStrategy}
+                onChange={(e) =>
+                  setRoutingStrategy(
+                    e.target.value as 'health_priority' | 'weighted' | 'latency_optimized',
+                  )
+                }
+                className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              >
+                <option value="health_priority">Health Priority (Healthy &gt; Unknown &gt; Degraded)</option>
+                <option value="weighted">Weighted Round-Robin (Distribute by weights)</option>
+                <option value="latency_optimized">Latency Optimized (Fastest responsive keys)</option>
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={failoverEnabled}
+                  onChange={(e) => setFailoverEnabled(e.target.checked)}
+                  className="rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
+                />
+                <span>Enable Safe Failover</span>
+              </label>
+
+              <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={circuitBreakerEnabled}
+                  onChange={(e) => setCircuitBreakerEnabled(e.target.checked)}
+                  className="rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
+                />
+                <span>Circuit Breaker</span>
+              </label>
+            </div>
+
+            {failoverEnabled && (
+              <div>
+                <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                  Max Failover Retries: {maxFailoverAttempts}
+                </label>
+                <input
+                  type="range"
+                  min={1}
+                  max={5}
+                  value={maxFailoverAttempts}
+                  onChange={(e) => setMaxFailoverAttempts(Number(e.target.value))}
+                  className="w-full accent-indigo-500 cursor-pointer"
+                />
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">

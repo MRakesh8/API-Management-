@@ -6,6 +6,9 @@ import { loadWorkspaceEnv } from '@nova/database';
 import { loadControlPlaneConfig } from '../../apps/control-plane/src/config.js';
 import { loadGatewayConfig } from '../../apps/gateway/src/config.js';
 
+const VALID_PROD_KEK = 'prod-master-kek-must-be-very-secure-32b!';
+const VALID_PROD_FP = 'prod-fingerprint-secret-must-be-secure-32b!';
+
 const BASE_CP_ENV = {
   CONTROL_PLANE_DATABASE_URL: 'postgresql://nova_cp_runtime:pw@localhost:5432/nova_hub',
   REDIS_URL: 'redis://localhost:6379',
@@ -15,6 +18,8 @@ const BASE_CP_ENV = {
   GOOGLE_CLIENT_ID: 'client.apps.googleusercontent.com',
   GOOGLE_CLIENT_SECRET: 'client-secret',
   GOOGLE_REDIRECT_URI: 'http://localhost:5173/api/cp/auth/google/callback',
+  MASTER_KEK: VALID_PROD_KEK,
+  CREDENTIAL_FINGERPRINT_SECRET: VALID_PROD_FP,
 };
 
 describe('Control Plane & Gateway Configuration', () => {
@@ -87,5 +92,64 @@ describe('Control Plane & Gateway Configuration', () => {
       delete process.env['NOVA_TEST_OVERRIDE_VAR'];
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  describe('Cryptographic Configuration Hardening', () => {
+    it('requires MASTER_KEK in production and fails if omitted', () => {
+      const prodEnv = { ...BASE_CP_ENV, NODE_ENV: 'production' as const };
+      delete (prodEnv as Record<string, string | undefined>)['MASTER_KEK'];
+
+      expect(() => loadControlPlaneConfig(prodEnv)).toThrow(/MASTER_KEK is strictly required in production/);
+    });
+
+    it('rejects development default MASTER_KEK in production', () => {
+      expect(() =>
+        loadControlPlaneConfig({
+          ...BASE_CP_ENV,
+          NODE_ENV: 'production',
+          MASTER_KEK: 'nova-master-kek-must-be-at-least-32-bytes-long!',
+        }),
+      ).toThrow(/MASTER_KEK cannot use the insecure development default key/);
+    });
+
+    it('requires CREDENTIAL_FINGERPRINT_SECRET in production and fails if omitted', () => {
+      const prodEnv = { ...BASE_CP_ENV, NODE_ENV: 'production' as const };
+      delete (prodEnv as Record<string, string | undefined>)['CREDENTIAL_FINGERPRINT_SECRET'];
+
+      expect(() => loadControlPlaneConfig(prodEnv)).toThrow(
+        /CREDENTIAL_FINGERPRINT_SECRET is strictly required in production/,
+      );
+    });
+
+    it('rejects development default CREDENTIAL_FINGERPRINT_SECRET in production', () => {
+      expect(() =>
+        loadControlPlaneConfig({
+          ...BASE_CP_ENV,
+          NODE_ENV: 'production',
+          CREDENTIAL_FINGERPRINT_SECRET: 'nova-credential-fingerprint-secret-32b!',
+        }),
+      ).toThrow(/CREDENTIAL_FINGERPRINT_SECRET cannot use the insecure development default key/);
+    });
+
+    it('allows omitted MASTER_KEK and CREDENTIAL_FINGERPRINT_SECRET in development/test', () => {
+      const devEnv = { ...BASE_CP_ENV, NODE_ENV: 'development' as const };
+      delete (devEnv as Record<string, string | undefined>)['MASTER_KEK'];
+      delete (devEnv as Record<string, string | undefined>)['CREDENTIAL_FINGERPRINT_SECRET'];
+
+      const cfg = loadControlPlaneConfig(devEnv);
+      expect(cfg.masterKek).toBe('nova-master-kek-must-be-at-least-32-bytes-long!');
+      expect(cfg.credentialFingerprintSecret).toBe('nova-credential-fingerprint-secret-32b!');
+    });
+
+    it('succeeds in production when valid custom 32-byte keys are supplied', () => {
+      const cfg = loadControlPlaneConfig({
+        ...BASE_CP_ENV,
+        NODE_ENV: 'production',
+        MASTER_KEK: 'a-super-secret-master-kek-for-prod-32bytes!',
+        CREDENTIAL_FINGERPRINT_SECRET: 'a-super-secret-fingerprint-prod-32bytes!',
+      });
+      expect(cfg.masterKek).toBe('a-super-secret-master-kek-for-prod-32bytes!');
+      expect(cfg.credentialFingerprintSecret).toBe('a-super-secret-fingerprint-prod-32bytes!');
+    });
   });
 });

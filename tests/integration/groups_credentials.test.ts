@@ -442,6 +442,6 @@ describe('API Groups & Provider Credentials Integration Suite', () => {
       .post(`/api/cp/projects/${projBId}/groups/${groupBId}/credentials`)
       .set('X-CSRF-Token', userB.csrfToken)
       .send({ credentialId: credAId })
-      .expect(500); // Foreign key / project check rejection
+      .expect(404); // Foreign credential / cross-project isolation rejection -> returns 404 NOT_FOUND
   });
 });

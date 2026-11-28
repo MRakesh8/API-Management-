@@ -3,11 +3,14 @@ import { z } from 'zod';
 import {
   assignCredentialToGroup,
   createGroup,
+  CredentialNotFoundError,
   deleteGroup,
   DuplicateGroupAssignmentError,
   DuplicateGroupNameError,
   getGroupById,
+  GroupNotFoundError,
   listGroupsForProject,
+  ProjectNotFoundError,
   unassignCredentialFromGroup,
   updateGroup,
   updateGroupCredentialAssignment,
@@ -31,6 +34,12 @@ const createGroupBodySchema = z
     priorityTier: z.number().int().min(1).max(100).default(1),
     weight: z.number().int().min(1).max(1000).default(100),
     routingMode: z.enum(['hybrid']).default('hybrid'),
+    routingStrategy: z
+      .enum(['health_priority', 'weighted', 'latency_optimized'])
+      .default('health_priority'),
+    failoverEnabled: z.boolean().default(true),
+    maxFailoverAttempts: z.number().int().min(1).max(5).default(3),
+    circuitBreakerEnabled: z.boolean().default(true),
   })
   .strict();
 
@@ -41,6 +50,10 @@ const updateGroupBodySchema = z
     isEnabled: z.boolean().optional(),
     priorityTier: z.number().int().min(1).max(100).optional(),
     weight: z.number().int().min(1).max(1000).optional(),
+    routingStrategy: z.enum(['health_priority', 'weighted', 'latency_optimized']).optional(),
+    failoverEnabled: z.boolean().optional(),
+    maxFailoverAttempts: z.number().int().min(1).max(5).optional(),
+    circuitBreakerEnabled: z.boolean().optional(),
   })
   .strict()
   .refine((data) => Object.keys(data).length > 0, {
@@ -120,6 +133,10 @@ export function createGroupRoutes(deps: {
           next(new HttpError(409, 'DUPLICATE_GROUP_NAME', err.message));
           return;
         }
+        if (err instanceof ProjectNotFoundError) {
+          next(new HttpError(404, 'NOT_FOUND', 'Project not found.'));
+          return;
+        }
         next(err);
       }
     },
@@ -197,6 +214,14 @@ export function createGroupRoutes(deps: {
       } catch (err) {
         if (err instanceof DuplicateGroupAssignmentError) {
           next(new HttpError(409, 'DUPLICATE_GROUP_ASSIGNMENT', err.message));
+          return;
+        }
+        if (err instanceof GroupNotFoundError) {
+          next(new HttpError(404, 'NOT_FOUND', err.message));
+          return;
+        }
+        if (err instanceof CredentialNotFoundError) {
+          next(new HttpError(404, 'NOT_FOUND', err.message));
           return;
         }
         next(err);

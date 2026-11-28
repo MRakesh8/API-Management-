@@ -2,6 +2,8 @@ import { sanitizeProviderErrorMessage } from '@nova/security';
 import type {
   DiscoveredModel,
   ProviderDriver,
+  ProviderHealthCheckOptions,
+  ProviderHealthCheckResult,
   ProviderValidationOptions,
   ProviderValidationResult,
 } from '../types.js';
@@ -305,5 +307,141 @@ export class GeminiProviderDriver implements ProviderDriver {
       message: sanitizeProviderErrorMessage(rawErrorMessage) || `Upstream returned HTTP ${status}.`,
       validatedAt,
     };
+  }
+
+  async checkHealth(
+    apiKey: string,
+    options: ProviderHealthCheckOptions = {},
+  ): Promise<ProviderHealthCheckResult> {
+    const checkedAt = new Date().toISOString();
+    const fetchFn = options.fetchImpl ?? fetch;
+    const timeoutMs = options.timeoutMs ?? 8000;
+    const pingUrlStr = `https://${GEMINI_HOST}/v1beta/models?pageSize=1`;
+    const startTime = Date.now();
+
+    const lookupFn =
+      options.lookupFn ??
+      (options.fetchImpl ? async () => [{ address: '142.250.190.46', family: 4 }] : undefined);
+
+    try {
+      const safeUrl = await assertSafeProviderUrl(pingUrlStr, {
+        allowHosts: [GEMINI_HOST],
+        lookupFn,
+      });
+
+      const pageTimeout = AbortSignal.timeout(timeoutMs);
+      const combinedSignal = options.signal
+        ? AbortSignal.any([options.signal, pageTimeout])
+        : pageTimeout;
+
+      const res = await fetchFn(safeUrl.toString(), {
+        method: 'GET',
+        headers: {
+          'x-goog-api-key': apiKey.trim(),
+          Accept: 'application/json',
+        },
+        signal: combinedSignal,
+        redirect: 'manual',
+      });
+
+      const latencyMs = Date.now() - startTime;
+
+      if (res.ok) {
+        return {
+          status: latencyMs > 4000 ? 'degraded' : 'healthy',
+          latencyMs,
+          httpStatus: res.status,
+          failureClassification: null,
+          errorMessage: null,
+          checkedAt,
+        };
+      }
+
+      const bodyText = await readStreamWithLimit(res, 32 * 1024).catch(() => '');
+      if (res.status === 401 || res.status === 403 || res.status === 400) {
+        const isAuthOrKey =
+          res.status === 401 ||
+          bodyText.includes('API_KEY_INVALID') ||
+          bodyText.includes('PERMISSION_DENIED') ||
+          bodyText.includes('API key not valid') ||
+          res.status === 403;
+        if (isAuthOrKey) {
+          return {
+            status: 'unhealthy',
+            latencyMs,
+            httpStatus: res.status,
+            failureClassification: 'auth_failure',
+            errorMessage: 'Google Gemini authentication failed: invalid or unauthorized API key.',
+            checkedAt,
+          };
+        }
+      }
+
+      if (res.status === 429) {
+        return {
+          status: 'degraded',
+          latencyMs,
+          httpStatus: 429,
+          failureClassification: 'rate_limit',
+          errorMessage: 'Google Gemini rate limit exceeded (HTTP 429).',
+          checkedAt,
+        };
+      }
+
+      if (res.status >= 500) {
+        return {
+          status: 'degraded',
+          latencyMs,
+          httpStatus: res.status,
+          failureClassification: 'provider_outage',
+          errorMessage: `Google Gemini service outage (HTTP ${res.status}).`,
+          checkedAt,
+        };
+      }
+
+      return {
+        status: 'degraded',
+        latencyMs,
+        httpStatus: res.status,
+        failureClassification: 'unknown',
+        errorMessage: sanitizeProviderErrorMessage(`Google Gemini returned HTTP ${res.status}`),
+        checkedAt,
+      };
+    } catch (err: unknown) {
+      const latencyMs = Date.now() - startTime;
+      const errMsg = err instanceof Error ? err.message : String(err);
+      const isTimeout =
+        errMsg.toLowerCase().includes('timeout') ||
+        errMsg.toLowerCase().includes('abort') ||
+        (err instanceof DOMException && err.name === 'TimeoutError');
+
+      if (isTimeout) {
+        return {
+          status: 'degraded',
+          latencyMs,
+          failureClassification: 'timeout',
+          errorMessage: 'Health check probe timed out.',
+          checkedAt,
+        };
+      }
+
+      if (err instanceof SsrBlockedError) {
+        return {
+          status: 'unhealthy',
+          latencyMs,
+          failureClassification: 'network_failure',
+          errorMessage: `SSRF Blocked: ${err.message}`,
+          checkedAt,
+        };
+      }
+
+      return {
+        status: 'degraded',
+        latencyMs,
+        failureClassification: 'network_failure',
+        errorMessage: sanitizeProviderErrorMessage(errMsg),
+        checkedAt,
+      };
+    }
   }
 }

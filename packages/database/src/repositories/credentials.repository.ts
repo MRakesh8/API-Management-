@@ -30,6 +30,13 @@ export interface ProviderCredentialDto {
   lastValidationStartedAt: Date | null;
   lastValidationError: string | null;
   discoveredModels: Record<string, unknown>[];
+  healthStatus: 'healthy' | 'degraded' | 'unhealthy' | 'unknown' | 'disabled';
+  lastHealthCheckedAt: Date | null;
+  lastHealthyAt: Date | null;
+  consecutiveFailureCount: number;
+  lastFailureReason: string | null;
+  lastFailureClassification: string | null;
+  healthLatencyMs: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -144,7 +151,23 @@ export class StaleValidationConflictError extends Error {
   }
 }
 
-function toCredentialDto(
+export class ProjectNotFoundError extends Error {
+  readonly code = 'PROJECT_NOT_FOUND';
+  constructor(message = 'Project not found.') {
+    super(message);
+    this.name = 'ProjectNotFoundError';
+  }
+}
+
+export class ProviderNotFoundError extends Error {
+  readonly code = 'PROVIDER_NOT_FOUND';
+  constructor(message = 'Provider not found.') {
+    super(message);
+    this.name = 'ProviderNotFoundError';
+  }
+}
+
+export function toCredentialDto(
   row: ProviderCredentialRow,
   provider?: Pick<ProviderRow, 'slug' | 'displayName'>,
 ): ProviderCredentialDto {
@@ -167,6 +190,18 @@ function toCredentialDto(
     lastValidationStartedAt: row.lastValidationStartedAt,
     lastValidationError: row.lastValidationError,
     discoveredModels: (row.discoveredModelsJson ?? []) as Record<string, unknown>[],
+    healthStatus: (row.healthStatus ?? 'unknown') as
+      | 'healthy'
+      | 'degraded'
+      | 'unhealthy'
+      | 'unknown'
+      | 'disabled',
+    lastHealthCheckedAt: row.lastHealthCheckedAt ?? null,
+    lastHealthyAt: row.lastHealthyAt ?? null,
+    consecutiveFailureCount: row.consecutiveFailureCount ?? 0,
+    lastFailureReason: row.lastFailureReason ?? null,
+    lastFailureClassification: row.lastFailureClassification ?? null,
+    healthLatencyMs: row.healthLatencyMs ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -356,7 +391,7 @@ export async function createCredential(
       .limit(1);
     const proj = projRows[0];
     if (!proj) {
-      throw new Error('Project not found.');
+      throw new ProjectNotFoundError();
     }
     if (proj.status !== 'active') {
       throw new Error('Project is not active.');
@@ -370,7 +405,7 @@ export async function createCredential(
       .limit(1);
     const prov = provRows[0];
     if (!prov) {
-      throw new Error('Provider not found.');
+      throw new ProviderNotFoundError();
     }
 
     // 3. Early duplicate check
@@ -842,5 +877,142 @@ export async function deleteCredential(
     });
 
     return true;
+  });
+}
+
+export async function getCredentialFingerprintVersions(
+  db: NovaDrizzleDb,
+  actorUserId: string,
+  credentialId: string,
+): Promise<number[]> {
+  assertValidUuid(credentialId, 'credentialId');
+  return withTenantTx(db, actorUserId, async (tx) => {
+    const rows = await tx
+      .select({ version: credentialFingerprints.fingerprintVersion })
+      .from(credentialFingerprints)
+      .where(
+        and(
+          eq(credentialFingerprints.credentialId, credentialId),
+          eq(credentialFingerprints.ownerUserId, actorUserId),
+        ),
+      );
+    return rows.map((r: { version: number }) => r.version);
+  });
+}
+
+export async function insertMissingFingerprints(
+  db: NovaDrizzleDb,
+  actorUserId: string,
+  input: {
+    projectId: string;
+    credentialId: string;
+    fingerprintPairs: FingerprintPair[];
+  },
+): Promise<number> {
+  assertValidUuid(input.projectId, 'projectId');
+  assertValidUuid(input.credentialId, 'credentialId');
+  if (input.fingerprintPairs.length === 0) return 0;
+
+  return withTenantTx(db, actorUserId, async (tx) => {
+    const credRows = await tx
+      .select({ id: providerCredentials.id, providerId: providerCredentials.providerId })
+      .from(providerCredentials)
+      .where(
+        and(
+          eq(providerCredentials.id, input.credentialId),
+          eq(providerCredentials.projectId, input.projectId),
+          eq(providerCredentials.ownerUserId, actorUserId),
+        ),
+      )
+      .limit(1);
+
+    const cred = credRows[0];
+    if (!cred) return 0;
+
+    let inserted = 0;
+    for (const pair of input.fingerprintPairs) {
+      const res = await tx
+        .insert(credentialFingerprints)
+        .values({
+          projectId: input.projectId,
+          ownerUserId: actorUserId,
+          providerId: cred.providerId,
+          credentialId: input.credentialId,
+          fingerprintVersion: pair.fingerprintVersion,
+          fingerprint: pair.fingerprint,
+        })
+        .onConflictDoNothing()
+        .returning({ id: credentialFingerprints.id });
+
+      if (res.length > 0) {
+        inserted += 1;
+      }
+    }
+    return inserted;
+  });
+}
+
+export interface BulkUpdateCredentialsResult {
+  updatedCount: number;
+  updatedIds: string[];
+  failedIds: string[];
+}
+
+export async function bulkUpdateCredentialsStatusForOwner(
+  db: NovaDrizzleDb,
+  actorUserId: string,
+  projectId: string,
+  credentialIds: string[],
+  status: 'active' | 'disabled',
+): Promise<BulkUpdateCredentialsResult> {
+  assertValidUuid(projectId, 'projectId');
+  for (const cid of credentialIds) {
+    assertValidUuid(cid, 'credentialId');
+  }
+  if (credentialIds.length === 0) {
+    return { updatedCount: 0, updatedIds: [], failedIds: [] };
+  }
+
+  return withTenantTx(db, actorUserId, async (tx) => {
+    const updated = await tx
+      .update(providerCredentials)
+      .set({
+        status,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(providerCredentials.projectId, projectId),
+          eq(providerCredentials.ownerUserId, actorUserId),
+          sql`${providerCredentials.id} = ANY(ARRAY[${sql.join(credentialIds.map((id) => sql`${id}::uuid`), sql`, `)}])`,
+        ),
+      )
+      .returning({ id: providerCredentials.id, label: providerCredentials.label });
+
+    const updatedIds = updated.map((r: { id: string }) => r.id);
+    const updatedSet = new Set(updatedIds);
+    const failedIds = credentialIds.filter((id) => !updatedSet.has(id));
+
+    if (updatedIds.length > 0) {
+      await tx.insert(auditLogs).values({
+        actorUserId,
+        projectId,
+        action: 'credential.bulk_updated',
+        resourceType: 'provider_credential',
+        resourceId: null,
+        metadataJson: {
+          status,
+          updatedIds,
+          failedIds,
+          count: updatedIds.length,
+        },
+      });
+    }
+
+    return {
+      updatedCount: updatedIds.length,
+      updatedIds,
+      failedIds,
+    };
   });
 }

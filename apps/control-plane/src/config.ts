@@ -6,6 +6,17 @@ import {
   type KekKeyring,
 } from '@nova/security';
 
+export const DEV_DEFAULT_MASTER_KEK = 'nova-master-kek-must-be-at-least-32-bytes-long!';
+export const DEV_DEFAULT_FINGERPRINT_SECRET = 'nova-credential-fingerprint-secret-32b!';
+
+const KNOWN_INSECURE_SECRETS = new Set([
+  DEV_DEFAULT_MASTER_KEK,
+  DEV_DEFAULT_FINGERPRINT_SECRET,
+  'dev-session-secret-change-me-at-least-32-chars-long',
+  'dev-api-key-pepper-change-me-at-least-32-chars-long',
+  'change-me-in-production-at-least-32-chars',
+]);
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -25,17 +36,53 @@ const envSchema = z
     GOOGLE_CLIENT_ID: z.string().min(1),
     GOOGLE_CLIENT_SECRET: z.string().min(1),
     GOOGLE_REDIRECT_URI: z.string().url(),
-    MASTER_KEK: z.string().min(32).default('nova-master-kek-must-be-at-least-32-bytes-long!'),
+    MASTER_KEK: z.string().min(32).optional(),
     MASTER_KEK_VERSION: z.coerce.number().int().min(1).default(1),
-    CREDENTIAL_FINGERPRINT_SECRET: z
-      .string()
-      .min(32)
-      .default('nova-credential-fingerprint-secret-32b!'),
+    CREDENTIAL_FINGERPRINT_SECRET: z.string().min(32).optional(),
     CREDENTIAL_FINGERPRINT_CURRENT_VERSION: z.coerce.number().int().min(1).default(1),
+    HEALTH_MONITOR_ENABLED: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((v) => (v === undefined ? true : v === 'true')),
+    HEALTH_CHECK_INTERVAL_MS: z.coerce.number().int().min(1000).default(60_000),
+    HEALTH_PROBE_TIMEOUT_MS: z.coerce.number().int().min(1000).default(8_000),
   })
   .refine((data) => Boolean(data.CONTROL_PLANE_DATABASE_URL ?? data.DATABASE_URL), {
     message: 'CONTROL_PLANE_DATABASE_URL (or DATABASE_URL in dev/test) is required.',
     path: ['CONTROL_PLANE_DATABASE_URL'],
+  })
+  .superRefine((data, ctx) => {
+    if (data.NODE_ENV === 'production') {
+      if (!data.MASTER_KEK) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['MASTER_KEK'],
+          message: 'MASTER_KEK is strictly required in production and must be at least 32 characters.',
+        });
+      } else if (KNOWN_INSECURE_SECRETS.has(data.MASTER_KEK)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['MASTER_KEK'],
+          message: 'MASTER_KEK cannot use the insecure development default key in production.',
+        });
+      }
+
+      if (!data.CREDENTIAL_FINGERPRINT_SECRET) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['CREDENTIAL_FINGERPRINT_SECRET'],
+          message:
+            'CREDENTIAL_FINGERPRINT_SECRET is strictly required in production and must be at least 32 characters.',
+        });
+      } else if (KNOWN_INSECURE_SECRETS.has(data.CREDENTIAL_FINGERPRINT_SECRET)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['CREDENTIAL_FINGERPRINT_SECRET'],
+          message:
+            'CREDENTIAL_FINGERPRINT_SECRET cannot use the insecure development default key in production.',
+        });
+      }
+    }
   });
 
 export interface ControlPlaneConfig {
@@ -58,6 +105,9 @@ export interface ControlPlaneConfig {
   credentialFingerprintCurrentVersion: number;
   kekKeyring: KekKeyring;
   fingerprintKeyring: CredentialFingerprintKeyring;
+  healthMonitorEnabled: boolean;
+  healthCheckIntervalMs: number;
+  healthProbeTimeoutMs: number;
 }
 
 export function loadControlPlaneConfig(env: NodeJS.ProcessEnv = process.env): ControlPlaneConfig {
@@ -79,14 +129,18 @@ export function loadControlPlaneConfig(env: NodeJS.ProcessEnv = process.env): Co
     }
   }
 
+  const masterKek = parsed.MASTER_KEK ?? DEV_DEFAULT_MASTER_KEK;
+  const credentialFingerprintSecret =
+    parsed.CREDENTIAL_FINGERPRINT_SECRET ?? DEV_DEFAULT_FINGERPRINT_SECRET;
+
   const kekKeyring = buildKekKeyring(
-    parsed.MASTER_KEK,
+    masterKek,
     kekVersioned,
     parsed.MASTER_KEK_VERSION,
   );
 
   const fingerprintKeyring = buildFingerprintKeyring(
-    parsed.CREDENTIAL_FINGERPRINT_SECRET,
+    credentialFingerprintSecret,
     fpVersioned,
     parsed.CREDENTIAL_FINGERPRINT_CURRENT_VERSION,
   );
@@ -107,11 +161,14 @@ export function loadControlPlaneConfig(env: NodeJS.ProcessEnv = process.env): Co
     googleClientId: parsed.GOOGLE_CLIENT_ID,
     googleClientSecret: parsed.GOOGLE_CLIENT_SECRET,
     googleRedirectUri: parsed.GOOGLE_REDIRECT_URI,
-    masterKek: parsed.MASTER_KEK,
+    masterKek,
     masterKekVersion: parsed.MASTER_KEK_VERSION,
-    credentialFingerprintSecret: parsed.CREDENTIAL_FINGERPRINT_SECRET,
+    credentialFingerprintSecret,
     credentialFingerprintCurrentVersion: parsed.CREDENTIAL_FINGERPRINT_CURRENT_VERSION,
     kekKeyring,
     fingerprintKeyring,
+    healthMonitorEnabled: parsed.HEALTH_MONITOR_ENABLED,
+    healthCheckIntervalMs: parsed.HEALTH_CHECK_INTERVAL_MS,
+    healthProbeTimeoutMs: parsed.HEALTH_PROBE_TIMEOUT_MS,
   };
 }

@@ -1,6 +1,8 @@
 import type { NextFunction, Request, Response } from 'express';
 import {
+  extractRows,
   lookupGatewayProjectKey,
+  sql,
   touchGatewayProjectKey,
   type DatabaseConnection,
 } from '@nova/database';
@@ -9,6 +11,7 @@ import type { NovaRedisCache } from '@nova/redis';
 import {
   hashNovaProjectApiKey,
   isValidNovaProjectApiKeyFormat,
+  verifyPlaygroundToken,
 } from '@nova/security';
 
 export interface GatewayAuthContext {
@@ -64,6 +67,61 @@ export function createNovaKeyAuthMiddleware(deps: {
           message: 'A valid NOVA Project API key is required via Authorization: Bearer or x-goog-api-key.',
         },
       });
+      return;
+    }
+
+    // Direct playground token verification
+    const pgPayload = verifyPlaygroundToken(token, deps.apiKeyPepper);
+    if (pgPayload) {
+      const cacheKey = `pg_auth:${pgPayload.projectId}:${pgPayload.keyId || 'all'}`;
+      let pgRecord = await deps.cache.getProjectKey(cacheKey);
+
+      if (!pgRecord) {
+        const rows = extractRows<{
+          project_id: string;
+          project_status: string;
+          project_rpm_limit: number;
+          user_status: string;
+        }>(
+          await deps.dbConn.db.execute(sql`
+            SELECT p.id as project_id, p.status as project_status, p.rpm_limit as project_rpm_limit, u.status as user_status
+            FROM projects p
+            JOIN users u ON u.id = p.owner_user_id
+            WHERE p.id = ${pgPayload.projectId}::uuid
+            LIMIT 1
+          `),
+        );
+        const proj = rows[0];
+        if (!proj || proj.project_status !== 'active' || proj.user_status !== 'active') {
+          res.status(403).json({
+            error: {
+              code: 'PROJECT_INACTIVE',
+              message: 'Target project is not active or account is suspended.',
+            },
+          });
+          return;
+        }
+
+        pgRecord = {
+          keyId: pgPayload.keyId || 'playground-session',
+          projectId: proj.project_id,
+          keyStatus: 'active',
+          keyExpiresAtIso: new Date(pgPayload.expiresAt).toISOString(),
+          revokedAtIso: null,
+          rpmOverride: null,
+          projectStatus: proj.project_status,
+          projectRpmLimit: proj.project_rpm_limit,
+          userStatus: proj.user_status,
+        };
+        await deps.cache.setProjectKey(cacheKey, pgRecord);
+      }
+
+      req.gatewayAuth = {
+        projectId: pgRecord.projectId,
+        keyId: pgRecord.keyId,
+        rpmLimit: pgRecord.rpmOverride ?? pgRecord.projectRpmLimit,
+      };
+      next();
       return;
     }
 

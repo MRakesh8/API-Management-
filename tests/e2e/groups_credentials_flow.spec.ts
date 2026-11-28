@@ -3,11 +3,17 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { createPgliteTestDatabase, type DatabaseConnection } from '../../packages/database/dist/index.js';
 import { createLogger } from '../../packages/observability/dist/index.js';
 import { InMemoryRedisClient } from '../../packages/redis/dist/index.js';
-import { buildFingerprintKeyring, buildKekKeyring } from '../../packages/security/dist/index.js';
+import {
+  buildFingerprintKeyring,
+  buildKekKeyring,
+  verifyGoogleIdToken,
+} from '../../packages/security/dist/index.js';
 import { createControlPlaneApp } from '../../apps/control-plane/dist/app.js';
+import type { GoogleOidcProvider } from '../../apps/control-plane/dist/oidcClient.js';
 import { createGatewayApp } from '../../apps/gateway/dist/app.js';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -74,57 +80,45 @@ test.describe('Phase 2 E2E: API Groups & Provider Credentials Vault', () => {
     const redis = new InMemoryRedisClient();
     const logger = createLogger({ service: 'e2e-test', level: 'silent' });
 
+    const { publicKey, privateKey } = await generateKeyPair('RS256');
+    const jwk = await exportJWK(publicKey);
+    jwk.kid = 'e2e-kid-groups';
+    jwk.alg = 'RS256';
+    const localJwks = createLocalJWKSet({ keys: [jwk] });
+    const clientId = 'e2e-client.apps.googleusercontent.com';
+
     let cpPort = 0;
     let gwPort = 0;
     let webPort = 0;
 
-    const kekKeyring = buildKekKeyring('e2e-master-kek-must-be-at-least-32-chars-long!', {}, 1);
-    const fingerprintKeyring = buildFingerprintKeyring(
-      'e2e-fingerprint-secret-must-be-at-least-32-chars!',
-      {},
-      1,
-    );
-
-    const cpApp = createControlPlaneApp({
-      config: {
-        nodeEnv: 'test',
-        port: 0,
-        databaseUrl: 'pglite',
-        redisUrl: 'memory',
-        appOrigin: 'http://localhost:5173',
-        corsOrigins: ['http://localhost:5173'],
-        sessionSecret: 'e2e-session-secret-min-32-chars!!',
-        apiKeyPepper: 'e2e-api-key-pepper-min-32-chars!!',
-        oauthTxSecret: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
-        cookieSecure: false,
-        googleClientId: 'mock-google-client-id',
-        googleClientSecret: 'mock-google-client-secret',
-        googleRedirectUri: 'http://localhost:5173/api/cp/auth/google/callback',
-        masterKek: 'e2e-master-kek-must-be-at-least-32-chars-long!',
-        masterKekVersion: 1,
-        credentialFingerprintSecret: 'e2e-fingerprint-secret-must-be-at-least-32-chars!',
-        credentialFingerprintCurrentVersion: 1,
-        kekKeyring,
-        fingerprintKeyring,
+    const e2eOidcProvider: GoogleOidcProvider = {
+      buildAuthUrl({ state }) {
+        // Simulates Google approving and redirecting straight back to callback with code & state
+        return `http://127.0.0.1:${webPort}/api/cp/auth/google/callback?code=e2e-code&state=${encodeURIComponent(state)}`;
       },
-      dbConn,
-      redis,
-      logger,
-      disableRateLimit: true,
-    });
+      async exchangeAndVerifyIdToken({ expectedNonce }) {
+        const jwt = await new SignJWT({
+          sub: 'e2e-google-sub-groups',
+          email: 'e2e.groups@example.com',
+          email_verified: true,
+          name: 'E2E Groups Admin',
+          picture: '',
+          nonce: expectedNonce,
+        })
+          .setProtectedHeader({ alg: 'RS256', kid: 'e2e-kid-groups' })
+          .setIssuer('https://accounts.google.com')
+          .setAudience(clientId)
+          .setIssuedAt()
+          .setExpirationTime('10m')
+          .sign(privateKey);
 
-    const gwApp = createGatewayApp({
-      config: {
-        nodeEnv: 'test',
-        port: 0,
-        databaseUrl: 'pglite',
-        redisUrl: 'memory',
-        apiKeyPepper: 'e2e-api-key-pepper-min-32-chars!!',
+        return verifyGoogleIdToken(jwt, {
+          clientId,
+          expectedNonce,
+          getKey: localJwks,
+        });
       },
-      dbConn,
-      redis,
-      logger,
-    });
+    };
 
     webServer = http.createServer(async (req, res) => {
       try {
@@ -164,23 +158,78 @@ test.describe('Phase 2 E2E: API Groups & Provider Credentials Vault', () => {
     });
 
     await new Promise<void>((resolve) => {
-      cpServer = cpApp.listen(0, '127.0.0.1', () => {
+      webServer.listen(0, '127.0.0.1', () => {
+        webPort = (webServer.address() as { port: number }).port;
+        baseUrl = `http://127.0.0.1:${webPort}`;
+        resolve();
+      });
+    });
+
+    const kekKeyring = buildKekKeyring('e2e-master-kek-must-be-at-least-32-chars-long!', {}, 1);
+    const fingerprintKeyring = buildFingerprintKeyring(
+      'e2e-fingerprint-secret-must-be-at-least-32-chars!',
+      {},
+      1,
+    );
+
+    const cpApp = createControlPlaneApp({
+      config: {
+        nodeEnv: 'test',
+        port: 0,
+        databaseUrl: 'pglite',
+        redisUrl: 'memory',
+        appOrigin: baseUrl,
+        corsOrigins: [baseUrl],
+        sessionSecret: 'e2e-session-secret-min-32-chars!!',
+        apiKeyPepper: 'e2e-api-key-pepper-min-32-chars!!',
+        oauthTxSecret: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+        cookieSecure: false,
+        googleClientId: clientId,
+        googleClientSecret: 'mock-google-client-secret',
+        googleRedirectUri: `${baseUrl}/api/cp/auth/google/callback`,
+        masterKek: 'e2e-master-kek-must-be-at-least-32-chars-long!',
+        masterKekVersion: 1,
+        credentialFingerprintSecret: 'e2e-fingerprint-secret-must-be-at-least-32-chars!',
+        credentialFingerprintCurrentVersion: 1,
+        kekKeyring,
+        fingerprintKeyring,
+      },
+      dbConn,
+      redis,
+      logger,
+      oidcProvider: e2eOidcProvider,
+      disableRateLimit: true,
+    });
+
+    const gwApp = createGatewayApp({
+      config: {
+        nodeEnv: 'test',
+        port: 0,
+        databaseUrl: 'pglite',
+        redisUrl: 'memory',
+        apiKeyPepper: 'e2e-api-key-pepper-min-32-chars!!',
+        masterKek: 'e2e-master-kek-must-be-at-least-32-chars-long!',
+        masterKekVersion: 1,
+        kekKeyring,
+      },
+      dbConn,
+      redis,
+      logger,
+    });
+
+    cpServer = http.createServer(cpApp);
+    gwServer = http.createServer(gwApp);
+
+    await new Promise<void>((resolve) => {
+      cpServer.listen(0, '127.0.0.1', () => {
         cpPort = (cpServer.address() as { port: number }).port;
         resolve();
       });
     });
 
     await new Promise<void>((resolve) => {
-      gwServer = gwApp.listen(0, '127.0.0.1', () => {
+      gwServer.listen(0, '127.0.0.1', () => {
         gwPort = (gwServer.address() as { port: number }).port;
-        resolve();
-      });
-    });
-
-    await new Promise<void>((resolve) => {
-      webServer.listen(0, '127.0.0.1', () => {
-        webPort = (webServer.address() as { port: number }).port;
-        baseUrl = `http://127.0.0.1:${webPort}`;
         resolve();
       });
     });
@@ -193,13 +242,13 @@ test.describe('Phase 2 E2E: API Groups & Provider Credentials Vault', () => {
     await dbConn?.close().catch(() => undefined);
   });
 
-  test('completes full flow: dev login -> create project -> add credential -> create group -> assign credential', async ({
+  test('completes full flow: Google login -> create project -> add credential -> create group -> assign credential', async ({
     page,
   }) => {
-    // 1. Visit Login page and sign in as Local Developer
+    // 1. Visit Login page and sign in with Google
     await page.goto(`${baseUrl}/login`);
-    await expect(page.getByRole('button', { name: /Sign in as Local Developer/i })).toBeVisible();
-    await page.getByRole('button', { name: /Sign in as Local Developer/i }).click();
+    await expect(page.getByTestId('login-page-google-btn')).toBeVisible();
+    await page.getByTestId('login-page-google-btn').click();
 
     // 2. Navigated to Projects dashboard
     await expect(page).toHaveURL(`${baseUrl}/projects`);
@@ -272,5 +321,41 @@ test.describe('Phase 2 E2E: API Groups & Provider Credentials Vault', () => {
     // Verify group composition updates to Same-Provider Pool
     await expect(page.getByText('Same-Provider Pool')).toBeVisible();
     await expect(page.getByText('Assigned Credentials (1)')).toBeVisible();
+
+    // 10. Switch back to NOVA API Keys tab and issue a new Project Key
+    await page.getByRole('button', { name: /NOVA API Keys/i }).click();
+    await page.getByTestId('new-key-name-input').fill('E2E Client Key');
+    await page.getByTestId('issue-key-submit-btn').click();
+    await expect(page.getByTestId('one-time-key-reveal')).toBeVisible();
+    await expect(page.getByTestId('revealed-plaintext-key')).toContainText('nova_pk_live_');
+
+    // 11. Test Simple Mode vs Advanced Mode UI Switcher
+    await expect(page.getByTestId('mode-toggle-simple')).toBeVisible();
+    await expect(page.getByTestId('mode-toggle-advanced')).toBeVisible();
+    await page.getByTestId('mode-toggle-advanced').click();
+    await expect(page.getByTestId('mode-toggle-advanced')).toHaveClass(/bg-indigo-500\/20/);
+    await page.getByTestId('mode-toggle-simple').click();
+    await expect(page.getByTestId('mode-toggle-simple')).toHaveClass(/bg-cyan-500\/20/);
+
+    // 12. Navigate to Playground
+    await page.getByRole('link', { name: /Playground/i }).first().click();
+    await expect(page).toHaveURL(`${baseUrl}/playground`);
+    await expect(page.getByRole('heading', { name: /AI Gateway Playground/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Run Request/i })).toBeVisible();
+
+    // Verify Playground Quick Prompts and Code tabs
+    await expect(page.getByRole('button', { name: 'CURL' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'JS' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'PYTHON' })).toBeVisible();
+
+    // 13. Navigate to Gateway Requests log
+    await page.getByRole('link', { name: /Requests/i }).first().click();
+    await expect(page).toHaveURL(`${baseUrl}/requests`);
+    await expect(page.getByRole('heading', { name: /Gateway Request Logs/i })).toBeVisible();
+
+    // 14. Navigate to Usage analytics
+    await page.getByRole('link', { name: /Usage/i }).first().click();
+    await expect(page).toHaveURL(`${baseUrl}/usage`);
+    await expect(page.getByRole('heading', { name: /Usage & Analytics/i })).toBeVisible();
   });
 });

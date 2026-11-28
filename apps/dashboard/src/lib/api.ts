@@ -83,6 +83,13 @@ export interface ProviderCredentialItem {
     inputTokenLimit?: number;
     outputTokenLimit?: number;
   }>;
+  healthStatus?: 'healthy' | 'degraded' | 'unhealthy' | 'unknown' | 'disabled';
+  lastHealthCheckedAt?: string | null;
+  lastHealthyAt?: string | null;
+  consecutiveFailureCount?: number;
+  lastFailureReason?: string | null;
+  lastFailureClassification?: string | null;
+  healthLatencyMs?: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -110,6 +117,10 @@ export interface ApiGroupItem {
   priorityTier: number;
   weight: number;
   routingMode: string;
+  routingStrategy?: 'health_priority' | 'weighted' | 'latency_optimized';
+  failoverEnabled?: boolean;
+  maxFailoverAttempts?: number;
+  circuitBreakerEnabled?: boolean;
   composition: 'empty' | 'same_provider' | 'mixed_provider';
   credentialCount: number;
   assignedCredentials: AssignedCredentialItem[];
@@ -141,6 +152,60 @@ export interface PublicOverviewResponse {
       eligible: boolean;
       p95LatencyMs: number;
     }>;
+  };
+}
+
+export interface AuditLogItem {
+  id: number;
+  actorUserId: string | null;
+  projectId: string | null;
+  action: string;
+  resourceType: string;
+  resourceId: string | null;
+  metadataJson: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface ImportPreviewResponse {
+  preview: {
+    valid: boolean;
+    errors: string[];
+    warnings: string[];
+    summary: {
+      groupsToCreate: number;
+      groupsToUpdate: number;
+      groupsToSkip: number;
+      credentialsMetadataCount: number;
+    };
+    groups: Array<{
+      name: string;
+      action: 'create' | 'update' | 'skip';
+      reason?: string;
+    }>;
+    credentials: Array<{
+      providerSlug: string;
+      label: string;
+      isRecognizedProvider: boolean;
+    }>;
+  };
+}
+
+export interface ImportApplyResponse {
+  ok: true;
+  summary: {
+    groupsCreated: number;
+    groupsUpdated: number;
+    groupsSkipped: number;
+    credentialsNoted: number;
+  };
+}
+
+export interface BulkOperationResponse {
+  ok: true;
+  result: {
+    updatedCount: number;
+    updatedIds: string[];
+    failedIds: string[];
   };
 }
 
@@ -246,6 +311,14 @@ export const cpApi = {
     requestJson<{ ok: boolean }>(`/api/cp/projects/${projectId}/keys/${keyId}`, {
       method: 'DELETE',
     }),
+  getPlaygroundToken: (projectId: string, keyId?: string) =>
+    requestJson<{ token: string; projectId: string; keyId: string | null }>(
+      `/api/cp/projects/${projectId}/playground-token`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ keyId }),
+      },
+    ),
   listPublicProviders: () =>
     requestJson<{ providers: ProviderCatalogItem[] }>('/api/cp/public/providers'),
   listCredentials: (projectId: string) =>
@@ -340,6 +413,10 @@ export const cpApi = {
       priorityTier?: number;
       weight?: number;
       routingMode?: string;
+      routingStrategy?: 'health_priority' | 'weighted' | 'latency_optimized';
+      failoverEnabled?: boolean;
+      maxFailoverAttempts?: number;
+      circuitBreakerEnabled?: boolean;
     },
   ) =>
     requestJson<{ group: ApiGroupItem }>(`/api/cp/projects/${projectId}/groups`, {
@@ -355,6 +432,10 @@ export const cpApi = {
       isEnabled?: boolean;
       priorityTier?: number;
       weight?: number;
+      routingStrategy?: 'health_priority' | 'weighted' | 'latency_optimized';
+      failoverEnabled?: boolean;
+      maxFailoverAttempts?: number;
+      circuitBreakerEnabled?: boolean;
     },
   ) =>
     requestJson<{ group: ApiGroupItem }>(`/api/cp/projects/${projectId}/groups/${groupId}`, {
@@ -407,4 +488,366 @@ export const cpApi = {
         method: 'DELETE',
       },
     ),
+  listGatewayRequests: (
+    projectId: string,
+    params?: {
+      limit?: number;
+      offset?: number;
+      status?: string;
+      provider?: string;
+      model?: string;
+    },
+  ) => {
+    const q = new URLSearchParams();
+    if (params?.limit) q.set('limit', String(params.limit));
+    if (params?.offset) q.set('offset', String(params.offset));
+    if (params?.status) q.set('status', params.status);
+    if (params?.provider) q.set('provider', params.provider);
+    if (params?.model) q.set('model', params.model);
+    const qs = q.toString();
+    return requestJson<{ requests: GatewayRequestItem[]; total: number }>(
+      `/api/cp/projects/${projectId}/gateway-requests${qs ? `?${qs}` : ''}`,
+    );
+  },
+  getGatewayRequest: (projectId: string, requestId: string) =>
+    requestJson<{ request: GatewayRequestItem }>(
+      `/api/cp/projects/${projectId}/gateway-requests/${requestId}`,
+    ),
+  getUsageSummary: (projectId: string) =>
+    requestJson<{ summary: UsageSummaryItem }>(`/api/cp/projects/${projectId}/usage-summary`),
+  getAnalyticsOverview: (filters?: AnalyticsFilterParams) => {
+    const params = buildAnalyticsQueryParams(filters);
+    return requestJson<{ overview: AnalyticsOverviewItem }>(`/api/cp/analytics/overview?${params}`);
+  },
+  getAnalyticsTrends: (filters?: AnalyticsFilterParams) => {
+    const params = buildAnalyticsQueryParams(filters);
+    return requestJson<{ trends: AnalyticsTrendItem[] }>(`/api/cp/analytics/trends?${params}`);
+  },
+  getProviderAnalytics: (filters?: AnalyticsFilterParams) => {
+    const params = buildAnalyticsQueryParams(filters);
+    return requestJson<{ providers: ProviderAnalyticsItem[] }>(`/api/cp/analytics/providers?${params}`);
+  },
+  getModelAnalytics: (filters?: AnalyticsFilterParams) => {
+    const params = buildAnalyticsQueryParams(filters);
+    return requestJson<{ models: ModelAnalyticsItem[] }>(`/api/cp/analytics/models?${params}`);
+  },
+  getApiGroupAnalytics: (filters?: AnalyticsFilterParams) => {
+    const params = buildAnalyticsQueryParams(filters);
+    return requestJson<{ groups: ApiGroupAnalyticsItem[] }>(`/api/cp/analytics/groups?${params}`);
+  },
+  getExportAnalyticsUrl: (filters?: AnalyticsFilterParams) => {
+    const params = buildAnalyticsQueryParams(filters);
+    return `/api/cp/analytics/export?${params}`;
+  },
+  getPlaygroundModels: (projectId: string) =>
+    requestJson<{ models: PlaygroundModelItem[] }>(
+      `/api/cp/projects/${projectId}/playground/models`,
+    ),
+  getProjectHealthSummary: (projectId: string) =>
+    requestJson<{ summary: ProjectHealthSummary }>(`/api/cp/projects/${projectId}/health/summary`),
+  getCredentialHealth: (projectId: string, credentialId: string) =>
+    requestJson<{ health: CredentialHealthItem }>(
+      `/api/cp/projects/${projectId}/credentials/${credentialId}/health`,
+    ),
+  getCredentialHealthHistory: (projectId: string, credentialId: string, limit = 20) =>
+    requestJson<{ history: CredentialHealthHistoryItem[] }>(
+      `/api/cp/projects/${projectId}/credentials/${credentialId}/health/history?limit=${limit}`,
+    ),
+  deleteProject: (projectId: string) =>
+    requestJson<{ ok: boolean; project: ProjectItem }>(`/api/cp/projects/${projectId}`, {
+      method: 'DELETE',
+    }),
+  cloneProject: (projectId: string, input: { name: string }) =>
+    requestJson<{ project: ProjectItem }>(`/api/cp/projects/${projectId}/clone`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  exportProjectConfig: async (projectId: string, format: 'json' | 'csv' = 'json') => {
+    const res = await fetch(`/api/cp/projects/${projectId}/export?format=${format}`, {
+      headers: inMemoryCsrfToken ? { 'X-CSRF-Token': inMemoryCsrfToken } : {},
+      credentials: 'include',
+    });
+    if (!res.ok) {
+      throw new ApiError(res.status, 'EXPORT_FAILED', 'Failed to export configuration');
+    }
+    return res;
+  },
+  previewImportConfig: (
+    projectId: string,
+    input: { format?: 'json' | 'csv'; content: unknown; conflictStrategy?: 'skip' | 'overwrite' | 'error' },
+  ) =>
+    requestJson<ImportPreviewResponse>(`/api/cp/projects/${projectId}/import/preview`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  applyImportConfig: (
+    projectId: string,
+    input: { format?: 'json' | 'csv'; content: unknown; conflictStrategy?: 'skip' | 'overwrite' | 'error' },
+  ) =>
+    requestJson<ImportApplyResponse>(`/api/cp/projects/${projectId}/import/apply`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  getProjectAuditLogs: (projectId: string, limit = 50, offset = 0) =>
+    requestJson<{ logs: AuditLogItem[] }>(
+      `/api/cp/projects/${projectId}/audit-logs?limit=${limit}&offset=${offset}`,
+    ),
+  bulkUpdateCredentials: (
+    projectId: string,
+    input: { credentialIds: string[]; action: 'enable' | 'disable' },
+  ) =>
+    requestJson<BulkOperationResponse>(`/api/cp/projects/${projectId}/credentials/bulk`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  bulkUpdateGroups: (
+    projectId: string,
+    input: { groupIds: string[]; action: 'enable' | 'disable' },
+  ) =>
+    requestJson<BulkOperationResponse>(`/api/cp/projects/${projectId}/groups/bulk`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  triggerCredentialHealthCheck: (projectId: string, credentialId: string) =>
+    requestJson<HealthCheckTriggerResult>(
+      `/api/cp/projects/${projectId}/credentials/${credentialId}/health/check`,
+      { method: 'POST' },
+    ),
 };
+
+export interface GatewayRequestItem {
+  id: string;
+  requestId: string;
+  projectId: string;
+  keyId: string | null;
+  providerSlug: string;
+  requestedModel: string;
+  resolvedModel: string;
+  groupId: string | null;
+  credentialId: string | null;
+  status: 'success' | 'error';
+  httpStatus: number;
+  isStreaming: boolean;
+  durationMs: number;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  retryCount?: number;
+  failoverReason?: string | null;
+  circuitBreakerStatus?: string | null;
+  attemptedCredentials?: string[];
+  totalTokens: number | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  clientIpPrefix: string | null;
+  createdAt: string;
+}
+
+export interface UsageSummaryItem {
+  totalRequests: number;
+  successfulRequests: number;
+  failedRequests: number;
+  totalTokens: number;
+  inputTokens: number;
+  outputTokens: number;
+  averageDurationMs: number;
+  requestsByProvider: Record<string, number>;
+  requestsByModel: Record<string, number>;
+}
+
+export interface LatencyAnalyticsItem {
+  averageMs: number;
+  p50Ms: number;
+  p95Ms: number;
+  p99Ms: number;
+  minMs: number;
+  maxMs: number;
+}
+
+export interface AnalyticsOverviewItem {
+  totalRequests: number;
+  successfulRequests: number;
+  failedRequests: number;
+  successRate: number;
+  errorRate: number;
+  totalTokens: number;
+  inputTokens: number;
+  outputTokens: number;
+  requestsWithTokenData: number;
+  requestsMissingTokenData: number;
+  hasTokenData: boolean;
+  latency: LatencyAnalyticsItem;
+}
+
+export interface AnalyticsTrendItem {
+  timestamp: string;
+  totalRequests: number;
+  successfulRequests: number;
+  failedRequests: number;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  averageLatencyMs: number;
+}
+
+export interface ProviderAnalyticsItem {
+  providerSlug: string;
+  totalRequests: number;
+  successfulRequests: number;
+  failedRequests: number;
+  successRate: number;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  averageLatencyMs: number;
+  p95LatencyMs: number;
+}
+
+export interface ModelAnalyticsItem {
+  model: string;
+  providerSlug: string;
+  totalRequests: number;
+  successfulRequests: number;
+  failedRequests: number;
+  successRate: number;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  averageLatencyMs: number;
+  p95LatencyMs: number;
+}
+
+export interface ApiGroupAnalyticsItem {
+  groupId: string | null;
+  groupName: string;
+  gatewayRequests: number;
+  totalAttempts: number;
+  failoverAttempts: number;
+  successfulRequests: number;
+  failedRequests: number;
+  successRate: number;
+  totalTokens: number;
+  averageLatencyMs: number;
+  p95LatencyMs: number;
+}
+
+export interface AnalyticsFilterParams {
+  projectId?: string;
+  timeRange?: '24h' | '7d' | '30d' | 'custom';
+  from?: string;
+  to?: string;
+  provider?: string;
+  model?: string;
+  groupId?: string;
+  status?: 'all' | 'success' | 'error';
+}
+
+export function buildAnalyticsQueryParams(filters?: AnalyticsFilterParams): string {
+  if (!filters) return '';
+  const searchParams = new URLSearchParams();
+  if (filters.projectId) searchParams.set('projectId', filters.projectId);
+  if (filters.timeRange) searchParams.set('timeRange', filters.timeRange);
+  if (filters.from) searchParams.set('from', filters.from);
+  if (filters.to) searchParams.set('to', filters.to);
+  if (filters.provider && filters.provider !== 'all') searchParams.set('provider', filters.provider);
+  if (filters.model && filters.model.trim()) searchParams.set('model', filters.model.trim());
+  if (filters.groupId && filters.groupId !== 'all') searchParams.set('groupId', filters.groupId);
+  if (filters.status && filters.status !== 'all') searchParams.set('status', filters.status);
+  return searchParams.toString();
+}
+
+export interface PlaygroundModelItem {
+  id: string;
+  name: string;
+  providerSlug: string;
+  hasCredential: boolean;
+  recommended: boolean;
+}
+
+export const gwApi = {
+  executeChatCompletion: async (
+    apiKey: string,
+    payload: {
+      model: string;
+      messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
+      temperature?: number;
+      max_tokens?: number;
+      stream?: boolean;
+    },
+    signal?: AbortSignal,
+  ) => {
+    return fetch('/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(payload),
+      signal,
+    });
+  },
+};
+
+export type HealthStatus = 'healthy' | 'degraded' | 'unhealthy' | 'unknown' | 'disabled';
+
+export interface CredentialHealthHistoryItem {
+  id: string;
+  projectId: string;
+  credentialId: string;
+  providerId: string;
+  status: 'healthy' | 'degraded' | 'unhealthy' | 'unknown';
+  checkType: 'scheduled' | 'manual' | 'passive';
+  latencyMs: number;
+  httpStatus: number | null;
+  failureClassification: string | null;
+  errorMessage: string | null;
+  createdAt: string;
+}
+
+export interface CredentialHealthItem {
+  credentialId: string;
+  providerSlug: string;
+  status: HealthStatus;
+  lastHealthCheckedAt: string | null;
+  lastHealthyAt: string | null;
+  consecutiveFailureCount: number;
+  lastFailureReason: string | null;
+  lastFailureClassification: string | null;
+  latencyMs: number | null;
+}
+
+export interface ProviderHealthSummaryItem {
+  providerSlug: string;
+  displayName: string;
+  status: 'healthy' | 'degraded' | 'unhealthy' | 'unknown';
+  totalCount: number;
+  healthyCount: number;
+}
+
+export interface ProjectHealthSummary {
+  projectId: string;
+  overallStatus: 'healthy' | 'degraded' | 'unhealthy' | 'no_credentials';
+  counts: {
+    healthy: number;
+    degraded: number;
+    unhealthy: number;
+    unknown: number;
+    disabled: number;
+    total: number;
+  };
+  providers: ProviderHealthSummaryItem[];
+  lastCheckedAt: string | null;
+}
+
+export interface HealthCheckTriggerResult {
+  result: {
+    status: 'healthy' | 'degraded' | 'unhealthy';
+    latencyMs: number;
+    httpStatus?: number;
+    failureClassification?: string | null;
+    errorMessage?: string | null;
+    checkedAt: string;
+  };
+  credential: ProviderCredentialItem;
+}
+
+

@@ -7,12 +7,15 @@ export {
   sha256Hex,
 } from './crypto.js';
 export {
+  createPlaygroundToken,
   generateNovaProjectApiKey,
   hashNovaProjectApiKey,
   isValidNovaProjectApiKeyFormat,
   verifyNovaProjectApiKey,
+  verifyPlaygroundToken,
   type GeneratedNovaProjectKey,
   type NovaKeyEnvironment,
+  type PlaygroundTokenPayload,
 } from './keys.js';
 export {
   generateOAuthToken,

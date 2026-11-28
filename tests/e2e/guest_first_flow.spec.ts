@@ -210,7 +210,12 @@ test.describe('Guest-First Navigation & Return-to-Action Browser Flow', () => {
     // 1. Public landing page loads without login redirect
     await page.goto(baseUrl);
     await expect(page).toHaveURL(`${baseUrl}/`);
-    await expect(page.getByText('One unified AI gateway.')).toBeVisible();
+    await expect(
+      page.getByRole('heading', {
+        level: 1,
+        name: /The Resilient AI Gateway for Production Workloads/i,
+      }),
+    ).toBeVisible();
 
     // 2. Public dashboard accessible without login and clearly marks demo data
     await page.getByTestId('hero-explore-btn').click();

@@ -1,6 +1,7 @@
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { describe, expect, it } from 'vitest';
 import {
+  createPlaygroundToken,
   generateNovaProjectApiKey,
   generateOAuthToken,
   generatePkcePair,
@@ -14,6 +15,7 @@ import {
   verifyCsrfToken,
   verifyGoogleIdToken,
   verifyNovaProjectApiKey,
+  verifyPlaygroundToken,
 } from '@nova/security';
 
 const TEST_SECRET = 'test-secret-material-at-least-32-characters-long';
@@ -40,6 +42,30 @@ describe('Security Primitives & OIDC Validation', () => {
     expect(verifyNovaProjectApiKey(k1.plaintext, k1.keyHash, TEST_PEPPER)).toBe(true);
     expect(verifyNovaProjectApiKey(k2.plaintext, k1.keyHash, TEST_PEPPER)).toBe(false);
     expect(verifyNovaProjectApiKey(k1.plaintext, k1.keyHash, `${TEST_PEPPER}-other`)).toBe(false);
+  });
+
+  it('generates and verifies playground tokens without exposing plaintext keys', () => {
+    const testProjectId = '11111111-2222-3333-4444-555555555555';
+    const testKeyId = '66666666-7777-8888-9999-000000000000';
+    const token = createPlaygroundToken(
+      { projectId: testProjectId, keyId: testKeyId },
+      TEST_PEPPER,
+    );
+
+    expect(token.startsWith('nova_pk_live_pg_')).toBe(true);
+    expect(isValidNovaProjectApiKeyFormat(token)).toBe(true);
+
+    const verified = verifyPlaygroundToken(token, TEST_PEPPER);
+    expect(verified).not.toBeNull();
+    expect(verified?.projectId).toBe(testProjectId);
+    expect(verified?.keyId).toBe(testKeyId);
+
+    // Tampered token fails
+    const tampered = token.slice(0, -4) + 'abcd';
+    expect(verifyPlaygroundToken(tampered, TEST_PEPPER)).toBeNull();
+
+    // Wrong pepper fails
+    expect(verifyPlaygroundToken(token, `${TEST_PEPPER}-wrong`)).toBeNull();
   });
 
   it('validates session CSRF tokens via constant-time hash comparison', () => {

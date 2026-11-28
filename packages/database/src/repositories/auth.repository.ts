@@ -4,6 +4,7 @@ import { withTenantTx } from '../rls.js';
 import { auditLogs, sessions } from '../schema/index.js';
 
 export interface UpsertGoogleLoginInput {
+  provider?: string;
   providerSubject: string;
   email: string;
   displayName: string;
@@ -75,11 +76,12 @@ export async function upsertGoogleUserAndCreateSession(
   db: NovaDrizzleDb,
   input: UpsertGoogleLoginInput,
 ): Promise<UpsertedGoogleLoginResult> {
+  const provider = input.provider ?? 'google';
   let res: unknown;
   try {
     res = await db.execute(sql`
       SELECT * FROM nova_auth_upsert_google_user(
-        ${'google'}::text,
+        ${provider}::text,
         ${input.providerSubject}::text,
         ${input.email}::text,
         ${input.displayName}::text,

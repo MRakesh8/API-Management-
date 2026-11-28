@@ -207,6 +207,49 @@ describe('Database Role Permission Matrix & OAuth Callback Hardening', () => {
     expect(resultSig).toContain('user_status');
   });
 
+  it('enforces least-privilege for nova_gw_runtime on Phase 3 Gateway tables and SECURITY DEFINER routines', async () => {
+    // 1. Direct table queries on providers, model_registry, group_credentials by nova_gw_runtime must FAIL with permission denied
+    await expect(
+      withRoleTx(dbConn.db, 'nova_gw_runtime', async (tx) => {
+        return tx.execute(sql`SELECT * FROM providers LIMIT 1`);
+      }),
+    ).rejects.toThrow();
+
+    await expect(
+      withRoleTx(dbConn.db, 'nova_gw_runtime', async (tx) => {
+        return tx.execute(sql`SELECT * FROM model_registry LIMIT 1`);
+      }),
+    ).rejects.toThrow();
+
+    await expect(
+      withRoleTx(dbConn.db, 'nova_gw_runtime', async (tx) => {
+        return tx.execute(sql`SELECT * FROM group_credentials LIMIT 1`);
+      }),
+    ).rejects.toThrow();
+
+    await expect(
+      withRoleTx(dbConn.db, 'nova_gw_runtime', async (tx) => {
+        return tx.execute(sql`SELECT * FROM provider_credentials LIMIT 1`);
+      }),
+    ).rejects.toThrow();
+
+    // 2. Calling authorized SECURITY DEFINER functions succeeds without error
+    const models = await withRoleTx(dbConn.db, 'nova_gw_runtime', async (tx) => {
+      return tx.execute(sql`SELECT * FROM nova_gateway_list_models()`);
+    });
+    expect(Array.isArray(extractRows(models))).toBe(true);
+
+    const credCheck = await withRoleTx(dbConn.db, 'nova_gw_runtime', async (tx) => {
+      return tx.execute(sql`
+        SELECT * FROM nova_gateway_select_eligible_credential(
+          '00000000-0000-0000-0000-000000000000'::uuid,
+          'gemini'
+        )
+      `);
+    });
+    expect(extractRows(credCheck)).toEqual([]);
+  });
+
   it('hardens OAuth callbacks: clears tx cookie on errors, enforces token timeout, handles access_denied, and prevents duplicate-email 500s', async () => {
     const logger = createLogger({ service: 'oauth-hardening-test', level: 'silent' });
     const baseConfig: ControlPlaneConfig = {

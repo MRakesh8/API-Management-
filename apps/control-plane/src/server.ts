@@ -7,9 +7,10 @@ import {
   type DatabaseConnection,
 } from '@nova/database';
 import { createLogger } from '@nova/observability';
-import { createRedisClient, InMemoryRedisClient, type RedisStoreClient } from '@nova/redis';
+import { createRedisClient, InMemoryRedisClient, NovaRedisCache, type RedisStoreClient } from '@nova/redis';
 import { createControlPlaneApp } from './app.js';
 import { loadControlPlaneConfig } from './config.js';
+import { HealthMonitorService } from './services/healthMonitor.service.js';
 
 async function start(): Promise<void> {
   loadWorkspaceEnv();
@@ -74,8 +75,22 @@ async function start(): Promise<void> {
     logger.info({ port: config.port, env: config.nodeEnv }, 'NOVA Control Plane listening');
   });
 
+  let healthMonitor: HealthMonitorService | null = null;
+  if (config.healthMonitorEnabled) {
+    healthMonitor = new HealthMonitorService({
+      dbConn,
+      cache: new NovaRedisCache(redis),
+      kekKeyring: config.kekKeyring,
+      logger,
+      intervalMs: config.healthCheckIntervalMs,
+      probeTimeoutMs: config.healthProbeTimeoutMs,
+    });
+    healthMonitor.start();
+  }
+
   const shutdown = async () => {
     logger.info('Shutting down NOVA Control Plane...');
+    healthMonitor?.stop();
     server.close();
     await redis.quit().catch(() => undefined);
     await dbConn.close().catch(() => undefined);

@@ -1,4 +1,4 @@
-export { sql } from 'drizzle-orm';
+export { and, desc, eq, or, sql } from 'drizzle-orm';
 export {
   createPgDatabase,
   extractRows,
@@ -11,6 +11,7 @@ export { loadWorkspaceEnv } from './env.js';
 export { DEFAULT_MIGRATIONS_DIR, runMigrations } from './migrator.js';
 export {
   listAuditLogsForActor,
+  listAuditLogsForProject,
   type AuditLogDto,
 } from './repositories/audit.repository.js';
 export {
@@ -38,11 +39,15 @@ export {
   type ProjectApiKeyDto,
 } from './repositories/projectKeys.repository.js';
 export {
+  cloneProjectForOwner,
   createProjectForOwner,
+  deleteProjectForOwner,
   getProjectForOwner,
   listProjectsForOwner,
   updateProjectForOwner,
+  type CloneProjectInput,
   type CreateProjectInput,
+  type DeleteProjectResult,
   type ProjectDto,
   type UpdateProjectInput,
 } from './repositories/projects.repository.js';
@@ -57,17 +62,23 @@ export {
 } from './repositories/providers.repository.js';
 export {
   applyValidationCas,
+  bulkUpdateCredentialsStatusForOwner,
   checkFingerprintDuplicate,
   ConcurrentModificationError,
   createCredential,
   deleteCredential,
   DuplicateCredentialError,
   getCredentialById,
+  getCredentialFingerprintVersions,
   getCredentialSecretMaterial,
+  insertMissingFingerprints,
   listCredentialsForProject,
+  ProjectNotFoundError as CredentialProjectNotFoundError,
+  ProviderNotFoundError,
   rotateCredential,
   StaleValidationConflictError,
   updateCredentialMetadata,
+  type BulkUpdateCredentialsResult,
   type CreateCredentialInput,
   type CredentialSecretMaterial,
   type FingerprintPair,
@@ -78,23 +89,70 @@ export {
 } from './repositories/credentials.repository.js';
 export {
   assignCredentialToGroup,
+  bulkUpdateGroupsStatusForOwner,
   createGroup,
+  createGroupInTx,
+  CredentialNotFoundError,
   deleteGroup,
   DuplicateGroupAssignmentError,
   DuplicateGroupNameError,
   getGroupById,
+  GroupNotFoundError,
   listGroupsForProject,
+  listGroupsForProjectInTx,
+  ProjectNotFoundError,
   unassignCredentialFromGroup,
   updateGroup,
+  updateGroupInTx,
   updateGroupCredentialAssignment,
   type ApiGroupDto,
   type AssignedCredentialDto,
   type AssignCredentialInput,
+  type BulkUpdateGroupsResult,
   type CreateApiGroupInput,
   type GroupComposition,
   type UpdateApiGroupInput,
   type UpdateAssignmentInput,
 } from './repositories/groups.repository.js';
+export {
+  getGatewayRequestById,
+  getProjectUsageSummary,
+  listGatewayRequestsForProject,
+  recordGatewayRequest,
+  type GatewayRequestDto,
+  type ListGatewayRequestsInput,
+  type RecordGatewayRequestInput,
+  type UsageSummaryDto,
+} from './repositories/gatewayRequests.repository.js';
+export {
+  getAnalyticsOverview,
+  getAnalyticsTrends,
+  getProviderAnalytics,
+  getModelAnalytics,
+  getApiGroupAnalytics,
+  getExportAnalyticsData,
+  resolveTimeBounds,
+  type AnalyticsFilter,
+  type AnalyticsOverviewDto,
+  type AnalyticsTrendPoint,
+  type ApiGroupAnalyticsItem,
+  type ExportAnalyticsRow,
+  type LatencyAnalyticsDto,
+  type ModelAnalyticsItem,
+  type ProviderAnalyticsItem,
+} from './repositories/analytics.repository.js';
+export {
+  getCredentialHealth,
+  getCredentialHealthHistory,
+  getProjectHealthSummary,
+  recordHealthCheck,
+  CredentialNotFoundError as HealthCredentialNotFoundError,
+  type CredentialHealthCheckDto,
+  type CredentialHealthDto,
+  type ProjectHealthSummaryDto,
+  type ProviderHealthSummaryItem,
+  type RecordHealthCheckInput,
+} from './repositories/health.repository.js';
 export {
   assertNonSuperuserDbRole,
   assertValidUuid,

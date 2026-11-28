@@ -5,6 +5,8 @@ export interface RedisStoreClient {
   set(key: string, value: string, expiryMode: 'EX', ttlSeconds: number): Promise<unknown>;
   setNxEx(key: string, value: string, ttlSeconds: number): Promise<boolean>;
   del(...keys: string[]): Promise<number>;
+  incr(key: string): Promise<number>;
+  expire(key: string, ttlSeconds: number): Promise<number>;
   ping(): Promise<string>;
   quit(): Promise<unknown>;
 }
@@ -18,6 +20,8 @@ export function wrapIoredisClient(client: Redis): RedisStoreClient {
       return res === 'OK';
     },
     del: (...keys) => client.del(...keys),
+    incr: (key) => client.incr(key),
+    expire: (key, ttlSeconds) => client.expire(key, ttlSeconds),
     ping: () => client.ping(),
     quit: () => client.quit(),
   };
@@ -89,6 +93,177 @@ export class NovaRedisCache {
 
   private projectKeyTouchDebounceKey(keyId: string): string {
     return `nova:pk_touch:${keyId}`;
+  }
+
+  private healthLockKey(credentialId: string): string {
+    return `nova:health:lock:${credentialId}`;
+  }
+
+  private healthSchedulerLockKey(): string {
+    return `nova:health:scheduler:lock`;
+  }
+
+  private credentialHealthKey(credentialId: string): string {
+    return `nova:health:cred:${credentialId}`;
+  }
+
+  private cbFailsKey(targetKey: string): string {
+    return `nova:cb:${targetKey}:fails`;
+  }
+
+  private cbOpenKey(targetKey: string): string {
+    return `nova:cb:${targetKey}:open`;
+  }
+
+  private cbTrippedKey(targetKey: string): string {
+    return `nova:cb:${targetKey}:tripped`;
+  }
+
+  private cbHalfOpenLockKey(targetKey: string): string {
+    return `nova:cb:${targetKey}:halfopen_lock`;
+  }
+
+  async getCircuitBreakerState(targetKey: string): Promise<CircuitBreakerStatus> {
+    try {
+      const isOpen = await this.client.get(this.cbOpenKey(targetKey));
+      if (isOpen !== null) {
+        return { state: 'open', failureCount: 0 };
+      }
+      const wasTripped = await this.client.get(this.cbTrippedKey(targetKey));
+      if (wasTripped !== null) {
+        return { state: 'half-open', failureCount: 0 };
+      }
+      const rawFails = await this.client.get(this.cbFailsKey(targetKey));
+      const failureCount = rawFails ? parseInt(rawFails, 10) : 0;
+      return { state: 'closed', failureCount };
+    } catch {
+      return { state: 'closed', failureCount: 0 };
+    }
+  }
+
+  async recordCircuitBreakerFailure(
+    targetKey: string,
+    threshold = 3,
+    windowSec = 60,
+    cooldownSec = 30,
+    isHalfOpenProbe?: boolean,
+  ): Promise<{ state: CircuitBreakerState; failureCount: number }> {
+    try {
+      const failsKey = this.cbFailsKey(targetKey);
+      const openKey = this.cbOpenKey(targetKey);
+      const trippedKey = this.cbTrippedKey(targetKey);
+      const lockKey = this.cbHalfOpenLockKey(targetKey);
+
+      // Detect if this failure occurred during a half-open recovery trial
+      let isHalfOpen = isHalfOpenProbe === true;
+      if (!isHalfOpen && isHalfOpenProbe === undefined) {
+        const isOpen = await this.client.get(openKey);
+        const wasTripped = await this.client.get(trippedKey);
+        isHalfOpen = isOpen === null && wasTripped !== null;
+      }
+
+      if (isHalfOpen) {
+        // Recovery probe failed: immediately re-open with full cooldown and clear probe lock
+        await this.client.set(openKey, '1', 'EX', cooldownSec);
+        await this.client.set(trippedKey, '1', 'EX', cooldownSec + 60);
+        await this.client.del(failsKey, lockKey);
+        return { state: 'open', failureCount: 1 };
+      }
+
+      const count = await this.client.incr(failsKey);
+      if (count === 1) {
+        await this.client.expire(failsKey, windowSec);
+      }
+      if (count >= threshold) {
+        await this.client.set(openKey, '1', 'EX', cooldownSec);
+        await this.client.set(trippedKey, '1', 'EX', cooldownSec + 60);
+        await this.client.del(failsKey, lockKey);
+        return { state: 'open', failureCount: count };
+      }
+      return { state: 'closed', failureCount: count };
+    } catch {
+      return { state: 'closed', failureCount: 0 };
+    }
+  }
+
+  async recordCircuitBreakerSuccess(targetKey: string): Promise<void> {
+    try {
+      await this.client.del(
+        this.cbFailsKey(targetKey),
+        this.cbOpenKey(targetKey),
+        this.cbTrippedKey(targetKey),
+        this.cbHalfOpenLockKey(targetKey),
+      );
+    } catch {
+      // non-fatal
+    }
+  }
+
+  async acquireHalfOpenProbeLock(targetKey: string, ttlSeconds = 15): Promise<boolean> {
+    try {
+      return await this.client.setNxEx(this.cbHalfOpenLockKey(targetKey), '1', ttlSeconds);
+    } catch {
+      return false;
+    }
+  }
+
+  async releaseHalfOpenProbeLock(targetKey: string): Promise<void> {
+    try {
+      await this.client.del(this.cbHalfOpenLockKey(targetKey));
+    } catch {
+      // non-fatal
+    }
+  }
+
+  async acquireHealthCheckLock(credentialId: string, ttlSeconds = 30): Promise<boolean> {
+    try {
+      return await this.client.setNxEx(this.healthLockKey(credentialId), '1', ttlSeconds);
+    } catch {
+      return false;
+    }
+  }
+
+  async releaseHealthCheckLock(credentialId: string): Promise<void> {
+    try {
+      await this.client.del(this.healthLockKey(credentialId));
+    } catch {
+      // non-fatal
+    }
+  }
+
+  async acquireSchedulerLock(ttlSeconds = 50): Promise<boolean> {
+    try {
+      return await this.client.setNxEx(this.healthSchedulerLockKey(), '1', ttlSeconds);
+    } catch {
+      return false;
+    }
+  }
+
+  async getCachedCredentialHealth(credentialId: string): Promise<Record<string, unknown> | null> {
+    try {
+      const raw = await this.client.get(this.credentialHealthKey(credentialId));
+      if (!raw) return null;
+      return JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      return null;
+    }
+  }
+
+  async setCachedCredentialHealth(
+    credentialId: string,
+    data: Record<string, unknown>,
+    ttlSeconds = 60,
+  ): Promise<void> {
+    try {
+      await this.client.set(
+        this.credentialHealthKey(credentialId),
+        JSON.stringify(data),
+        'EX',
+        ttlSeconds,
+      );
+    } catch {
+      // non-fatal
+    }
   }
 
   async getSession(tokenHash: string): Promise<CachedSessionRecord | null> {
@@ -165,6 +340,52 @@ export class NovaRedisCache {
       return false;
     }
   }
+
+  /**
+   * Sliding/fixed-window rate limiting by unique identifier (e.g. project key ID).
+   * Returns whether the request is allowed and metadata for HTTP response headers.
+   */
+  async checkRateLimit(
+    identifier: string,
+    limit: number,
+    windowSeconds = 60,
+  ): Promise<RateLimitResult> {
+    try {
+      const key = `nova:rl:${identifier}`;
+      const current = await this.client.incr(key);
+      if (current === 1) {
+        await this.client.expire(key, windowSeconds);
+      }
+      return {
+        allowed: current <= limit,
+        current,
+        limit,
+        resetInSeconds: windowSeconds,
+      };
+    } catch {
+      // Fail-open if Redis is unreachable to avoid blocking traffic
+      return {
+        allowed: true,
+        current: 1,
+        limit,
+        resetInSeconds: windowSeconds,
+      };
+    }
+  }
+}
+
+export type CircuitBreakerState = 'closed' | 'open' | 'half-open';
+
+export interface CircuitBreakerStatus {
+  state: CircuitBreakerState;
+  failureCount: number;
+}
+
+export interface RateLimitResult {
+  allowed: boolean;
+  current: number;
+  limit: number;
+  resetInSeconds: number;
 }
 
 /**
@@ -208,6 +429,23 @@ export class InMemoryRedisClient implements RedisStoreClient {
       if (this.store.delete(k)) count += 1;
     }
     return count;
+  }
+
+  async incr(key: string): Promise<number> {
+    const currentStr = await this.get(key);
+    const currentNum = currentStr !== null ? parseInt(currentStr, 10) : 0;
+    const nextVal = currentNum + 1;
+    const entry = this.store.get(key);
+    const expiresAt = entry?.expiresAt ?? null;
+    this.store.set(key, { value: String(nextVal), expiresAt });
+    return nextVal;
+  }
+
+  async expire(key: string, ttlSeconds: number): Promise<number> {
+    const entry = this.store.get(key);
+    if (!entry) return 0;
+    entry.expiresAt = Date.now() + ttlSeconds * 1000;
+    return 1;
   }
 
   async ping(): Promise<string> {

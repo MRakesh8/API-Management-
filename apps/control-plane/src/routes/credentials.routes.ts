@@ -1,16 +1,19 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import {
   applyValidationCas,
   checkFingerprintDuplicate,
   createCredential,
+  CredentialProjectNotFoundError,
   deleteCredential,
   DuplicateCredentialError,
   getCredentialById,
   getCredentialSecretMaterial,
   getProviderById,
   listCredentialsForProject,
+  ProviderNotFoundError,
   rotateCredential,
   updateCredentialMetadata,
   type DatabaseConnection,
@@ -65,9 +68,53 @@ export function createCredentialRoutes(deps: {
   config: ControlPlaneConfig;
   dbConn: DatabaseConnection;
   cache: NovaRedisCache;
+  disableRateLimit?: boolean;
 }): Router {
   const router = Router();
   const requireCsrf = createRequireCsrfMiddleware(deps.config.sessionSecret);
+
+  // Per-credential validation rate limiter (prevents aggressive probe loops against a credential)
+  const validateProbeRateLimiter = deps.disableRateLimit
+    ? ((_req, _res, next) => next()) as import('express').RequestHandler
+    : rateLimit({
+        windowMs: 60 * 1000,
+        limit: 5,
+        standardHeaders: 'draft-7',
+        legacyHeaders: false,
+        keyGenerator: (req) =>
+          `${req.authSession?.userId ?? req.ip}:${req.params.credentialId}`,
+        handler: (_req, res) => {
+          res.status(429).json({
+            error: {
+              code: 'RATE_LIMITED',
+              message:
+                'Too many validation requests for this credential. Maximum 5 per minute.',
+            },
+          });
+        },
+      });
+
+  // Project-level validation limiter (prevents creating/rotating many credentials to flood upstream)
+  const projectValidationRateLimiter = deps.disableRateLimit
+    ? ((_req, _res, next) => next()) as import('express').RequestHandler
+    : rateLimit({
+        windowMs: 60 * 1000,
+        limit: 15,
+        standardHeaders: 'draft-7',
+        legacyHeaders: false,
+        skip: (req) => !req.body?.validateOnSave && !req.body?.validateOnRotate,
+        keyGenerator: (req) =>
+          `${req.authSession?.userId ?? req.ip}:${req.params.projectId}:validation`,
+        handler: (_req, res) => {
+          res.status(429).json({
+            error: {
+              code: 'RATE_LIMITED',
+              message:
+                'Project validation rate limit reached. Maximum 15 validations per minute.',
+            },
+          });
+        },
+      });
 
   // List all credentials for a project
   router.get('/projects/:projectId/credentials', requireUserAuth, async (req, res, next) => {
@@ -112,6 +159,7 @@ export function createCredentialRoutes(deps: {
     '/projects/:projectId/credentials',
     requireUserAuth,
     requireCsrf,
+    projectValidationRateLimiter,
     async (req, res, next) => {
       let rawKey: string | null = null;
       try {
@@ -214,6 +262,14 @@ export function createCredentialRoutes(deps: {
           next(new HttpError(409, 'DUPLICATE_CREDENTIAL', err.message));
           return;
         }
+        if (err instanceof CredentialProjectNotFoundError) {
+          next(new HttpError(404, 'NOT_FOUND', 'Project not found.'));
+          return;
+        }
+        if (err instanceof ProviderNotFoundError) {
+          next(new HttpError(404, 'NOT_FOUND', 'Provider not found.'));
+          return;
+        }
         next(err);
       } finally {
         // Clear memory
@@ -258,6 +314,7 @@ export function createCredentialRoutes(deps: {
     '/projects/:projectId/credentials/:credentialId/rotate',
     requireUserAuth,
     requireCsrf,
+    projectValidationRateLimiter,
     async (req, res, next) => {
       let rawKey: string | null = null;
       try {
@@ -378,6 +435,14 @@ export function createCredentialRoutes(deps: {
           next(new HttpError(409, 'DUPLICATE_CREDENTIAL', err.message));
           return;
         }
+        if (err instanceof CredentialProjectNotFoundError) {
+          next(new HttpError(404, 'NOT_FOUND', 'Project not found.'));
+          return;
+        }
+        if (err instanceof ProviderNotFoundError) {
+          next(new HttpError(404, 'NOT_FOUND', 'Provider not found.'));
+          return;
+        }
         next(err);
       } finally {
         rawKey = null;
@@ -390,6 +455,7 @@ export function createCredentialRoutes(deps: {
     '/projects/:projectId/credentials/:credentialId/validate',
     requireUserAuth,
     requireCsrf,
+    validateProbeRateLimiter,
     async (req, res, next) => {
       let decryptedKey: string | null = null;
       try {

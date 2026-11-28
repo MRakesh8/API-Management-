@@ -1,5 +1,5 @@
-import { and, desc, eq } from 'drizzle-orm';
-import type { NovaDrizzleDb } from '../client.js';
+import { and, desc, eq, sql } from 'drizzle-orm';
+import type { NovaDrizzleDb, NovaTx } from '../client.js';
 import { assertValidUuid, withTenantTx } from '../rls.js';
 import {
   apiGroups,
@@ -45,6 +45,10 @@ export interface ApiGroupDto {
   priorityTier: number;
   weight: number;
   routingMode: string;
+  routingStrategy: string;
+  failoverEnabled: boolean;
+  maxFailoverAttempts: number;
+  circuitBreakerEnabled: boolean;
   composition: GroupComposition;
   credentialCount: number;
   assignedCredentials: AssignedCredentialDto[];
@@ -59,6 +63,10 @@ export interface CreateApiGroupInput {
   priorityTier?: number;
   weight?: number;
   routingMode?: string;
+  routingStrategy?: string;
+  failoverEnabled?: boolean;
+  maxFailoverAttempts?: number;
+  circuitBreakerEnabled?: boolean;
 }
 
 export interface UpdateApiGroupInput {
@@ -67,6 +75,10 @@ export interface UpdateApiGroupInput {
   isEnabled?: boolean;
   priorityTier?: number;
   weight?: number;
+  routingStrategy?: string;
+  failoverEnabled?: boolean;
+  maxFailoverAttempts?: number;
+  circuitBreakerEnabled?: boolean;
 }
 
 export interface AssignCredentialInput {
@@ -96,11 +108,115 @@ export class DuplicateGroupAssignmentError extends Error {
   }
 }
 
+export class GroupNotFoundError extends Error {
+  readonly code = 'GROUP_NOT_FOUND';
+  constructor(message = 'API group not found.') {
+    super(message);
+    this.name = 'GroupNotFoundError';
+  }
+}
+
+export class CredentialNotFoundError extends Error {
+  readonly code = 'CREDENTIAL_NOT_FOUND';
+  constructor(message = 'Provider credential not found in this project.') {
+    super(message);
+    this.name = 'CredentialNotFoundError';
+  }
+}
+
+export class ProjectNotFoundError extends Error {
+  readonly code = 'PROJECT_NOT_FOUND';
+  constructor(message = 'Project not found.') {
+    super(message);
+    this.name = 'ProjectNotFoundError';
+  }
+}
+
 function computeComposition(credentials: AssignedCredentialDto[]): GroupComposition {
   if (credentials.length === 0) return 'empty';
   const firstProviderId = credentials[0]!.providerId;
   const isSame = credentials.every((c) => c.providerId === firstProviderId);
   return isSame ? 'same_provider' : 'mixed_provider';
+}
+
+export async function listGroupsForProjectInTx(
+  tx: NovaTx,
+  actorUserId: string,
+  projectId: string,
+): Promise<ApiGroupDto[]> {
+  assertValidUuid(projectId, 'projectId');
+
+  // 1. Fetch groups
+  const groupRows = await tx
+    .select()
+    .from(apiGroups)
+    .where(and(eq(apiGroups.projectId, projectId), eq(apiGroups.ownerUserId, actorUserId)))
+    .orderBy(desc(apiGroups.createdAt));
+
+  if (groupRows.length === 0) return [];
+
+  // 2. Fetch all assignments with credential & provider details for this project
+  const assignmentRows = await tx
+    .select({
+      assignment: groupCredentials,
+      cred: providerCredentials,
+      providerSlug: providers.slug,
+      providerDisplayName: providers.displayName,
+    })
+    .from(groupCredentials)
+    .innerJoin(providerCredentials, eq(providerCredentials.id, groupCredentials.credentialId))
+    .innerJoin(providers, eq(providers.id, providerCredentials.providerId))
+    .where(
+      and(
+        eq(groupCredentials.projectId, projectId),
+        eq(groupCredentials.ownerUserId, actorUserId),
+      ),
+    );
+
+  // Group assignments by groupId
+  const assignmentsByGroupId = new Map<string, AssignedCredentialDto[]>();
+  for (const r of assignmentRows) {
+    const gId = r.assignment.groupId;
+    if (!assignmentsByGroupId.has(gId)) {
+      assignmentsByGroupId.set(gId, []);
+    }
+    assignmentsByGroupId.get(gId)!.push({
+      assignmentId: r.assignment.id,
+      credentialId: r.cred.id,
+      label: r.cred.label,
+      keyMask: r.cred.keyMask,
+      providerId: r.cred.providerId,
+      providerSlug: r.providerSlug,
+      providerDisplayName: r.providerDisplayName,
+      isEnabled: r.assignment.isEnabled,
+      weight: r.assignment.weight,
+      status: r.cred.status as 'active' | 'disabled',
+      validationStatus: r.cred.validationStatus as 'untested' | 'valid' | 'invalid' | 'error',
+    });
+  }
+
+  return (groupRows as ApiGroupRow[]).map((g) => {
+    const assigned = assignmentsByGroupId.get(g.id) ?? [];
+    return {
+      id: g.id,
+      projectId: g.projectId,
+      name: g.name,
+      description: g.description,
+      isEnabled: g.isEnabled,
+      priorityTier: g.priorityTier,
+      weight: g.weight,
+      routingMode: g.routingMode,
+      routingStrategy: g.routingStrategy ?? 'health_priority',
+      failoverEnabled: g.failoverEnabled ?? true,
+      maxFailoverAttempts: g.maxFailoverAttempts ?? 3,
+      circuitBreakerEnabled: g.circuitBreakerEnabled ?? true,
+      composition: computeComposition(assigned),
+      credentialCount: assigned.length,
+      assignedCredentials: assigned,
+      createdAt: g.createdAt,
+      updatedAt: g.updatedAt,
+    };
+  });
 }
 
 export async function listGroupsForProject(
@@ -109,76 +225,7 @@ export async function listGroupsForProject(
   projectId: string,
 ): Promise<ApiGroupDto[]> {
   assertValidUuid(projectId, 'projectId');
-
-  return withTenantTx(db, actorUserId, async (tx) => {
-    // 1. Fetch groups
-    const groupRows = await tx
-      .select()
-      .from(apiGroups)
-      .where(and(eq(apiGroups.projectId, projectId), eq(apiGroups.ownerUserId, actorUserId)))
-      .orderBy(desc(apiGroups.createdAt));
-
-    if (groupRows.length === 0) return [];
-
-    // 2. Fetch all assignments with credential & provider details for this project
-    const assignmentRows = await tx
-      .select({
-        assignment: groupCredentials,
-        cred: providerCredentials,
-        providerSlug: providers.slug,
-        providerDisplayName: providers.displayName,
-      })
-      .from(groupCredentials)
-      .innerJoin(providerCredentials, eq(providerCredentials.id, groupCredentials.credentialId))
-      .innerJoin(providers, eq(providers.id, providerCredentials.providerId))
-      .where(
-        and(
-          eq(groupCredentials.projectId, projectId),
-          eq(groupCredentials.ownerUserId, actorUserId),
-        ),
-      );
-
-    // Group assignments by groupId
-    const assignmentsByGroupId = new Map<string, AssignedCredentialDto[]>();
-    for (const r of assignmentRows) {
-      const gId = r.assignment.groupId;
-      if (!assignmentsByGroupId.has(gId)) {
-        assignmentsByGroupId.set(gId, []);
-      }
-      assignmentsByGroupId.get(gId)!.push({
-        assignmentId: r.assignment.id,
-        credentialId: r.cred.id,
-        label: r.cred.label,
-        keyMask: r.cred.keyMask,
-        providerId: r.cred.providerId,
-        providerSlug: r.providerSlug,
-        providerDisplayName: r.providerDisplayName,
-        isEnabled: r.assignment.isEnabled,
-        weight: r.assignment.weight,
-        status: r.cred.status as 'active' | 'disabled',
-        validationStatus: r.cred.validationStatus as 'untested' | 'valid' | 'invalid' | 'error',
-      });
-    }
-
-    return (groupRows as ApiGroupRow[]).map((g) => {
-      const assigned = assignmentsByGroupId.get(g.id) ?? [];
-      return {
-        id: g.id,
-        projectId: g.projectId,
-        name: g.name,
-        description: g.description,
-        isEnabled: g.isEnabled,
-        priorityTier: g.priorityTier,
-        weight: g.weight,
-        routingMode: g.routingMode,
-        composition: computeComposition(assigned),
-        credentialCount: assigned.length,
-        assignedCredentials: assigned,
-        createdAt: g.createdAt,
-        updatedAt: g.updatedAt,
-      };
-    });
-  });
+  return withTenantTx(db, actorUserId, (tx) => listGroupsForProjectInTx(tx, actorUserId, projectId));
 }
 
 export async function getGroupById(
@@ -247,6 +294,10 @@ export async function getGroupById(
       priorityTier: g.priorityTier,
       weight: g.weight,
       routingMode: g.routingMode,
+      routingStrategy: g.routingStrategy ?? 'health_priority',
+      failoverEnabled: g.failoverEnabled ?? true,
+      maxFailoverAttempts: g.maxFailoverAttempts ?? 3,
+      circuitBreakerEnabled: g.circuitBreakerEnabled ?? true,
       composition: computeComposition(assigned),
       credentialCount: assigned.length,
       assignedCredentials: assigned,
@@ -256,6 +307,83 @@ export async function getGroupById(
   });
 }
 
+export async function createGroupInTx(
+  tx: NovaTx,
+  actorUserId: string,
+  projectId: string,
+  input: CreateApiGroupInput,
+): Promise<ApiGroupDto> {
+  assertValidUuid(projectId, 'projectId');
+
+  // 1. Verify project exists & active
+  const projRows = await tx
+    .select({ id: projects.id, status: projects.status })
+    .from(projects)
+    .where(and(eq(projects.id, projectId), eq(projects.ownerUserId, actorUserId)))
+    .limit(1);
+
+  const proj = projRows[0];
+  if (!proj) throw new ProjectNotFoundError();
+  if (proj.status !== 'active') throw new Error('Project is not active.');
+
+  try {
+    const inserted = await tx
+      .insert(apiGroups)
+      .values({
+        projectId,
+        ownerUserId: actorUserId,
+        name: input.name.trim(),
+        description: (input.description ?? '').trim(),
+        isEnabled: input.isEnabled ?? true,
+        priorityTier: input.priorityTier ?? 1,
+        weight: input.weight ?? 100,
+        routingMode: input.routingMode ?? 'hybrid',
+        routingStrategy: input.routingStrategy ?? 'health_priority',
+        failoverEnabled: input.failoverEnabled ?? true,
+        maxFailoverAttempts: input.maxFailoverAttempts ?? 3,
+        circuitBreakerEnabled: input.circuitBreakerEnabled ?? true,
+      })
+      .returning();
+
+    const g = inserted[0];
+    if (!g) throw new Error('Failed to create API group.');
+
+    await tx.insert(auditLogs).values({
+      actorUserId,
+      projectId,
+      action: 'group.created',
+      resourceType: 'api_group',
+      resourceId: g.id,
+      metadataJson: { name: g.name },
+    });
+
+    return {
+      id: g.id,
+      projectId: g.projectId,
+      name: g.name,
+      description: g.description,
+      isEnabled: g.isEnabled,
+      priorityTier: g.priorityTier,
+      weight: g.weight,
+      routingMode: g.routingMode,
+      routingStrategy: g.routingStrategy ?? 'health_priority',
+      failoverEnabled: g.failoverEnabled ?? true,
+      maxFailoverAttempts: g.maxFailoverAttempts ?? 3,
+      circuitBreakerEnabled: g.circuitBreakerEnabled ?? true,
+      composition: 'empty',
+      credentialCount: 0,
+      assignedCredentials: [],
+      createdAt: g.createdAt,
+      updatedAt: g.updatedAt,
+    };
+  } catch (err: unknown) {
+    if (typeof err === 'object' && err !== null && 'code' in err && (err as { code: string }).code === '23505') {
+      throw new DuplicateGroupNameError();
+    }
+    throw err;
+  }
+}
+
 export async function createGroup(
   db: NovaDrizzleDb,
   actorUserId: string,
@@ -263,68 +391,115 @@ export async function createGroup(
   input: CreateApiGroupInput,
 ): Promise<ApiGroupDto> {
   assertValidUuid(projectId, 'projectId');
+  return withTenantTx(db, actorUserId, (tx) => createGroupInTx(tx, actorUserId, projectId, input));
+}
 
-  return withTenantTx(db, actorUserId, async (tx) => {
-    // 1. Verify project exists & active
-    const projRows = await tx
-      .select({ id: projects.id, status: projects.status })
-      .from(projects)
-      .where(and(eq(projects.id, projectId), eq(projects.ownerUserId, actorUserId)))
-      .limit(1);
+export async function updateGroupInTx(
+  tx: NovaTx,
+  actorUserId: string,
+  projectId: string,
+  groupId: string,
+  input: UpdateApiGroupInput,
+): Promise<ApiGroupDto | null> {
+  assertValidUuid(projectId, 'projectId');
+  assertValidUuid(groupId, 'groupId');
 
-    const proj = projRows[0];
-    if (!proj) throw new Error('Project not found.');
-    if (proj.status !== 'active') throw new Error('Project is not active.');
+  const patch: Partial<typeof apiGroups.$inferInsert> = {
+    updatedAt: new Date(),
+  };
+  if (input.name !== undefined) patch.name = input.name.trim();
+  if (input.description !== undefined) patch.description = input.description.trim();
+  if (input.isEnabled !== undefined) patch.isEnabled = input.isEnabled;
+  if (input.priorityTier !== undefined) patch.priorityTier = input.priorityTier;
+  if (input.weight !== undefined) patch.weight = input.weight;
+  if (input.routingStrategy !== undefined) patch.routingStrategy = input.routingStrategy;
+  if (input.failoverEnabled !== undefined) patch.failoverEnabled = input.failoverEnabled;
+  if (input.maxFailoverAttempts !== undefined) patch.maxFailoverAttempts = input.maxFailoverAttempts;
+  if (input.circuitBreakerEnabled !== undefined) patch.circuitBreakerEnabled = input.circuitBreakerEnabled;
 
-    try {
-      const inserted = await tx
-        .insert(apiGroups)
-        .values({
-          projectId,
-          ownerUserId: actorUserId,
-          name: input.name.trim(),
-          description: (input.description ?? '').trim(),
-          isEnabled: input.isEnabled ?? true,
-          priorityTier: input.priorityTier ?? 1,
-          weight: input.weight ?? 100,
-          routingMode: input.routingMode ?? 'hybrid',
-        })
-        .returning();
+  try {
+    const updated = await tx
+      .update(apiGroups)
+      .set(patch)
+      .where(
+        and(
+          eq(apiGroups.id, groupId),
+          eq(apiGroups.projectId, projectId),
+          eq(apiGroups.ownerUserId, actorUserId),
+        ),
+      )
+      .returning();
 
-      const g = inserted[0];
-      if (!g) throw new Error('Failed to create API group.');
+    const g = updated[0];
+    if (!g) return null;
 
-      await tx.insert(auditLogs).values({
-        actorUserId,
-        projectId,
-        action: 'group.created',
-        resourceType: 'api_group',
-        resourceId: g.id,
-        metadataJson: { name: g.name },
-      });
+    await tx.insert(auditLogs).values({
+      actorUserId,
+      projectId,
+      action: 'group.updated',
+      resourceType: 'api_group',
+      resourceId: groupId,
+      metadataJson: { name: g.name },
+    });
 
-      return {
-        id: g.id,
-        projectId: g.projectId,
-        name: g.name,
-        description: g.description,
-        isEnabled: g.isEnabled,
-        priorityTier: g.priorityTier,
-        weight: g.weight,
-        routingMode: g.routingMode,
-        composition: 'empty',
-        credentialCount: 0,
-        assignedCredentials: [],
-        createdAt: g.createdAt,
-        updatedAt: g.updatedAt,
-      };
-    } catch (err: unknown) {
-      if (typeof err === 'object' && err !== null && 'code' in err && (err as { code: string }).code === '23505') {
-        throw new DuplicateGroupNameError();
-      }
-      throw err;
+    // Fetch assignments to compute composition
+    const assignmentRows = await tx
+      .select({
+        assignment: groupCredentials,
+        cred: providerCredentials,
+        providerSlug: providers.slug,
+        providerDisplayName: providers.displayName,
+      })
+      .from(groupCredentials)
+      .innerJoin(providerCredentials, eq(providerCredentials.id, groupCredentials.credentialId))
+      .innerJoin(providers, eq(providers.id, providerCredentials.providerId))
+      .where(
+        and(
+          eq(groupCredentials.groupId, groupId),
+          eq(groupCredentials.projectId, projectId),
+          eq(groupCredentials.ownerUserId, actorUserId),
+        ),
+      );
+
+    const assigned: AssignedCredentialDto[] = (assignmentRows as GroupAssignmentJoinRow[]).map((r) => ({
+      assignmentId: r.assignment.id,
+      credentialId: r.cred.id,
+      label: r.cred.label,
+      keyMask: r.cred.keyMask,
+      providerId: r.cred.providerId,
+      providerSlug: r.providerSlug,
+      providerDisplayName: r.providerDisplayName,
+      isEnabled: r.assignment.isEnabled,
+      weight: r.assignment.weight,
+      status: r.cred.status as 'active' | 'disabled',
+      validationStatus: r.cred.validationStatus as 'untested' | 'valid' | 'invalid' | 'error',
+    }));
+
+    return {
+      id: g.id,
+      projectId: g.projectId,
+      name: g.name,
+      description: g.description,
+      isEnabled: g.isEnabled,
+      priorityTier: g.priorityTier,
+      weight: g.weight,
+      routingMode: g.routingMode,
+      routingStrategy: g.routingStrategy ?? 'health_priority',
+      failoverEnabled: g.failoverEnabled ?? true,
+      maxFailoverAttempts: g.maxFailoverAttempts ?? 3,
+      circuitBreakerEnabled: g.circuitBreakerEnabled ?? true,
+      composition: computeComposition(assigned),
+      credentialCount: assigned.length,
+      assignedCredentials: assigned,
+      createdAt: g.createdAt,
+      updatedAt: g.updatedAt,
+    };
+  } catch (err: unknown) {
+    if (typeof err === 'object' && err !== null && 'code' in err && (err as { code: string }).code === '23505') {
+      throw new DuplicateGroupNameError();
     }
-  });
+    throw err;
+  }
 }
 
 export async function updateGroup(
@@ -336,97 +511,7 @@ export async function updateGroup(
 ): Promise<ApiGroupDto | null> {
   assertValidUuid(projectId, 'projectId');
   assertValidUuid(groupId, 'groupId');
-
-  return withTenantTx(db, actorUserId, async (tx) => {
-    const patch: Partial<typeof apiGroups.$inferInsert> = {
-      updatedAt: new Date(),
-    };
-    if (input.name !== undefined) patch.name = input.name.trim();
-    if (input.description !== undefined) patch.description = input.description.trim();
-    if (input.isEnabled !== undefined) patch.isEnabled = input.isEnabled;
-    if (input.priorityTier !== undefined) patch.priorityTier = input.priorityTier;
-    if (input.weight !== undefined) patch.weight = input.weight;
-
-    try {
-      const updated = await tx
-        .update(apiGroups)
-        .set(patch)
-        .where(
-          and(
-            eq(apiGroups.id, groupId),
-            eq(apiGroups.projectId, projectId),
-            eq(apiGroups.ownerUserId, actorUserId),
-          ),
-        )
-        .returning();
-
-      const g = updated[0];
-      if (!g) return null;
-
-      await tx.insert(auditLogs).values({
-        actorUserId,
-        projectId,
-        action: 'group.updated',
-        resourceType: 'api_group',
-        resourceId: groupId,
-        metadataJson: { name: g.name },
-      });
-
-      // Fetch assignments to compute composition
-      const assignmentRows = await tx
-        .select({
-          assignment: groupCredentials,
-          cred: providerCredentials,
-          providerSlug: providers.slug,
-          providerDisplayName: providers.displayName,
-        })
-        .from(groupCredentials)
-        .innerJoin(providerCredentials, eq(providerCredentials.id, groupCredentials.credentialId))
-        .innerJoin(providers, eq(providers.id, providerCredentials.providerId))
-        .where(
-          and(
-            eq(groupCredentials.groupId, groupId),
-            eq(groupCredentials.projectId, projectId),
-            eq(groupCredentials.ownerUserId, actorUserId),
-          ),
-        );
-
-      const assigned: AssignedCredentialDto[] = (assignmentRows as GroupAssignmentJoinRow[]).map((r) => ({
-        assignmentId: r.assignment.id,
-        credentialId: r.cred.id,
-        label: r.cred.label,
-        keyMask: r.cred.keyMask,
-        providerId: r.cred.providerId,
-        providerSlug: r.providerSlug,
-        providerDisplayName: r.providerDisplayName,
-        isEnabled: r.assignment.isEnabled,
-        weight: r.assignment.weight,
-        status: r.cred.status as 'active' | 'disabled',
-        validationStatus: r.cred.validationStatus as 'untested' | 'valid' | 'invalid' | 'error',
-      }));
-
-      return {
-        id: g.id,
-        projectId: g.projectId,
-        name: g.name,
-        description: g.description,
-        isEnabled: g.isEnabled,
-        priorityTier: g.priorityTier,
-        weight: g.weight,
-        routingMode: g.routingMode,
-        composition: computeComposition(assigned),
-        credentialCount: assigned.length,
-        assignedCredentials: assigned,
-        createdAt: g.createdAt,
-        updatedAt: g.updatedAt,
-      };
-    } catch (err: unknown) {
-      if (typeof err === 'object' && err !== null && 'code' in err && (err as { code: string }).code === '23505') {
-        throw new DuplicateGroupNameError();
-      }
-      throw err;
-    }
-  });
+  return withTenantTx(db, actorUserId, (tx) => updateGroupInTx(tx, actorUserId, projectId, groupId, input));
 }
 
 export async function deleteGroup(
@@ -490,7 +575,7 @@ export async function assignCredentialToGroup(
         ),
       )
       .limit(1);
-    if (!groupRows[0]) throw new Error('API group not found.');
+    if (!groupRows[0]) throw new GroupNotFoundError();
 
     // 2. Verify credential exists in same project & owner
     const credRows = await tx
@@ -511,7 +596,7 @@ export async function assignCredentialToGroup(
       .limit(1);
 
     const cred = credRows[0];
-    if (!cred) throw new Error('Provider credential not found in this project.');
+    if (!cred) throw new CredentialNotFoundError();
 
     try {
       const inserted = await tx
@@ -664,5 +749,70 @@ export async function unassignCredentialFromGroup(
     });
 
     return true;
+  });
+}
+
+export interface BulkUpdateGroupsResult {
+  updatedCount: number;
+  updatedIds: string[];
+  failedIds: string[];
+}
+
+export async function bulkUpdateGroupsStatusForOwner(
+  db: NovaDrizzleDb,
+  actorUserId: string,
+  projectId: string,
+  groupIds: string[],
+  isEnabled: boolean,
+): Promise<BulkUpdateGroupsResult> {
+  assertValidUuid(projectId, 'projectId');
+  for (const gid of groupIds) {
+    assertValidUuid(gid, 'groupId');
+  }
+  if (groupIds.length === 0) {
+    return { updatedCount: 0, updatedIds: [], failedIds: [] };
+  }
+
+  return withTenantTx(db, actorUserId, async (tx) => {
+    const updated = await tx
+      .update(apiGroups)
+      .set({
+        isEnabled,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(apiGroups.projectId, projectId),
+          eq(apiGroups.ownerUserId, actorUserId),
+          sql`${apiGroups.id} = ANY(ARRAY[${sql.join(groupIds.map((id) => sql`${id}::uuid`), sql`, `)}])`,
+        ),
+      )
+      .returning({ id: apiGroups.id, name: apiGroups.name });
+
+    const updatedIds = updated.map((r: { id: string }) => r.id);
+    const updatedSet = new Set(updatedIds);
+    const failedIds = groupIds.filter((id) => !updatedSet.has(id));
+
+    if (updatedIds.length > 0) {
+      await tx.insert(auditLogs).values({
+        actorUserId,
+        projectId,
+        action: 'group.bulk_updated',
+        resourceType: 'api_group',
+        resourceId: null,
+        metadataJson: {
+          isEnabled,
+          updatedIds,
+          failedIds,
+          count: updatedIds.length,
+        },
+      });
+    }
+
+    return {
+      updatedCount: updatedIds.length,
+      updatedIds,
+      failedIds,
+    };
   });
 }
