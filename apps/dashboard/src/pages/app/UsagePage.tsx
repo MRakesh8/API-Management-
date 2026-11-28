@@ -163,7 +163,7 @@ export function UsagePage() {
       </div>
 
       {/* Filter Control Bar */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-800 bg-[#0c0e15] p-3 text-xs">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-800 bg-[#18201b] p-3 text-xs">
         <div className="flex items-center gap-1.5 text-slate-400 font-medium">
           <Filter className="h-3.5 w-3.5 text-cyan-400" />
           <span>Filters:</span>
@@ -269,7 +269,7 @@ export function UsagePage() {
       {/* Feature A & C: Overview KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Total Requests & Success/Error Rate */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[10px] font-mono uppercase tracking-wider">Total Requests</span>
             <Activity className="h-4 w-4 text-cyan-400" />
@@ -290,7 +290,7 @@ export function UsagePage() {
         </div>
 
         {/* Success Rate */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[10px] font-mono uppercase tracking-wider">Success Rate</span>
             <TrendingUp className="h-4 w-4 text-emerald-400" />
@@ -304,7 +304,7 @@ export function UsagePage() {
         </div>
 
         {/* Total Tokens (Input / Output Breakdown) */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[10px] font-mono uppercase tracking-wider">Total Tokens</span>
             <Zap className="h-4 w-4 text-amber-400" />
@@ -319,7 +319,7 @@ export function UsagePage() {
         </div>
 
         {/* Latency Percentiles (Avg / P50 / P95 / P99) */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[10px] font-mono uppercase tracking-wider">Latency (P95 / Avg)</span>
             <Clock className="h-4 w-4 text-indigo-400" />
@@ -356,7 +356,7 @@ export function UsagePage() {
       {/* Feature B: Request & Token Time-Series Trends */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Request Volume Trend Chart */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-6 space-y-4">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-white font-semibold text-sm">
               <Activity className="h-4 w-4 text-cyan-400" />
@@ -408,7 +408,7 @@ export function UsagePage() {
         </div>
 
         {/* Token Usage Trend Chart */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-6 space-y-4">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-white font-semibold text-sm">
               <Zap className="h-4 w-4 text-amber-400" />
@@ -458,7 +458,7 @@ export function UsagePage() {
       </div>
 
       {/* Feature D, E, G: Deep Breakdown Tables & Latency Analytics */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-6 space-y-5">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-6 space-y-5">
         {/* Tab Switcher */}
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div className="flex flex-wrap gap-2">

@@ -125,7 +125,7 @@ print(response.choices[0].message.content)`,
 
         <div className="mx-auto max-w-4xl text-center space-y-6">
           {/* Status Pill Badge */}
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#0c0e15]/90 px-3.5 py-1 text-xs text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#18201b]/90 px-3.5 py-1 text-xs text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
@@ -135,9 +135,9 @@ print(response.choices[0].message.content)`,
             <span className="text-cyan-400 font-medium">Multi-Provider Intelligent Routing</span>
           </div>
 
-          <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-6xl sm:leading-[1.12]">
+          <h1 className="text-4xl font-extrabold tracking-tight text-[#E9EAD4] sm:text-6xl sm:leading-[1.12]">
             The Resilient AI Gateway for{' '}
-            <span className="bg-gradient-to-r from-cyan-300 via-sky-300 to-indigo-400 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[#E9EAD4] via-[#C7C8B7] to-[#8A9A83] bg-clip-text text-transparent">
               Production Workloads
             </span>
           </h1>
@@ -152,7 +152,7 @@ print(response.choices[0].message.content)`,
               type="button"
               onClick={handleCreateProject}
               data-testid="hero-create-project-btn"
-              className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-3 text-sm font-semibold text-slate-950 shadow-[0_0_20px_rgba(6,182,212,0.35)] transition-all hover:bg-cyan-400 hover:shadow-[0_0_25px_rgba(6,182,212,0.5)] active:scale-[0.98]"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#5B6E58] px-5 py-3 text-sm font-semibold text-[#E9EAD4] shadow-[0_0_20px_rgba(91,110,88,0.35)] border border-[#8A9A83]/30 transition-all hover:bg-[#6b8268] hover:shadow-[0_0_25px_rgba(91,110,88,0.5)] active:scale-[0.98]"
             >
               Get Started with a Project
               <ArrowRight className="h-4 w-4" />
@@ -178,9 +178,9 @@ print(response.choices[0].message.content)`,
         </div>
 
         {/* Live Interactive Developer Preview Window */}
-        <div className="mt-12 mx-auto max-w-5xl rounded-2xl border border-white/[0.1] bg-[#0c0e15] shadow-2xl overflow-hidden backdrop-blur-xl">
+        <div className="mt-12 mx-auto max-w-5xl rounded-2xl border border-white/[0.1] bg-[#18201b] shadow-2xl overflow-hidden backdrop-blur-xl">
           {/* Window Chrome Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-white/[0.08] bg-[#090a0f] px-4 py-2.5 gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-white/[0.08] bg-[#161d19] px-4 py-2.5 gap-2">
             <div className="flex items-center gap-2">
               <div className="flex gap-1.5">
                 <span className="h-3 w-3 rounded-full bg-rose-500/80" />
@@ -254,14 +254,14 @@ print(response.choices[0].message.content)`,
           {/* Code Body & Simulated Live Telemetry */}
           <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
             {/* Code editor pane */}
-            <div className="lg:col-span-8 p-5 bg-[#08090d]">
+            <div className="lg:col-span-8 p-5 bg-[#121815]">
               <pre className="font-mono text-xs leading-relaxed text-slate-300 overflow-x-auto selection:bg-cyan-500/30">
                 <code>{codeSnippets[activeCodeTab]}</code>
               </pre>
             </div>
 
             {/* Live Gateway Telemetry Panel */}
-            <div className="lg:col-span-4 p-5 bg-[#0c0e15] space-y-4">
+            <div className="lg:col-span-4 p-5 bg-[#18201b] space-y-4">
               <div className="flex items-center justify-between text-xs font-medium text-slate-400">
                 <span className="flex items-center gap-1.5 text-cyan-400 font-semibold">
                   <Activity className="h-3.5 w-3.5" /> Live Gateway Route
@@ -317,7 +317,7 @@ print(response.choices[0].message.content)`,
       </section>
 
       {/* Interactive Failover Simulator Showcase */}
-      <section className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-6 sm:p-8 space-y-6">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-6 sm:p-8 space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold uppercase tracking-wider text-cyan-400">
@@ -374,7 +374,7 @@ print(response.choices[0].message.content)`,
         {/* Visual Flow Pipeline */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-2">
           {/* Step 1: Inbound Client Request */}
-          <div className="rounded-xl border border-white/[0.08] bg-[#090a0f] p-4 space-y-2">
+          <div className="rounded-xl border border-white/[0.08] bg-[#161d19] p-4 space-y-2">
             <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
               Inbound Stream
             </div>
@@ -391,7 +391,7 @@ print(response.choices[0].message.content)`,
           </div>
 
           {/* Step 2: Gateway Health Scorer */}
-          <div className="rounded-xl border border-white/[0.08] bg-[#090a0f] p-4 space-y-2">
+          <div className="rounded-xl border border-white/[0.08] bg-[#161d19] p-4 space-y-2">
             <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
               Router &amp; Circuit
             </div>
@@ -440,7 +440,7 @@ print(response.choices[0].message.content)`,
           </div>
 
           {/* Step 4: Outcome to Client */}
-          <div className="rounded-xl border border-emerald-500/30 bg-[#090a0f] p-4 space-y-2">
+          <div className="rounded-xl border border-emerald-500/30 bg-[#161d19] p-4 space-y-2">
             <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
               User Experience
             </div>
@@ -460,7 +460,7 @@ print(response.choices[0].message.content)`,
 
       {/* Production Infrastructure Metrics */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
           <div className="text-2xl font-bold text-white tracking-tight sm:text-3xl">&lt; 0.8 ms</div>
           <div className="mt-1 text-xs font-medium text-cyan-400">Gateway Latency Overhead</div>
           <p className="mt-2 text-xs text-slate-400">
@@ -468,7 +468,7 @@ print(response.choices[0].message.content)`,
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
           <div className="text-2xl font-bold text-white tracking-tight sm:text-3xl">100%</div>
           <div className="mt-1 text-xs font-medium text-emerald-400">Zero-Secret Exposure</div>
           <p className="mt-2 text-xs text-slate-400">
@@ -476,7 +476,7 @@ print(response.choices[0].message.content)`,
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
           <div className="text-2xl font-bold text-white tracking-tight sm:text-3xl">99.995%</div>
           <div className="mt-1 text-xs font-medium text-indigo-400">Reliability Target</div>
           <p className="mt-2 text-xs text-slate-400">
@@ -484,7 +484,7 @@ print(response.choices[0].message.content)`,
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
           <div className="text-2xl font-bold text-white tracking-tight sm:text-3xl">Dual Wire</div>
           <div className="mt-1 text-xs font-medium text-amber-400">Native API Standards</div>
           <p className="mt-2 text-xs text-slate-400">
@@ -505,7 +505,7 @@ print(response.choices[0].message.content)`,
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-white/[0.08] bg-[#0c0e15] p-4 space-y-3">
+          <div className="rounded-xl border border-white/[0.08] bg-[#18201b] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-white">OpenAI</span>
               <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-400 font-mono">
@@ -518,7 +518,7 @@ print(response.choices[0].message.content)`,
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/[0.08] bg-[#0c0e15] p-4 space-y-3">
+          <div className="rounded-xl border border-white/[0.08] bg-[#18201b] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-white">Google Gemini</span>
               <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-400 font-mono">
@@ -531,7 +531,7 @@ print(response.choices[0].message.content)`,
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/[0.08] bg-[#0c0e15] p-4 space-y-3">
+          <div className="rounded-xl border border-white/[0.08] bg-[#18201b] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-white">Groq</span>
               <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-400 font-mono">
@@ -544,7 +544,7 @@ print(response.choices[0].message.content)`,
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/[0.08] bg-[#0c0e15] p-4 space-y-3">
+          <div className="rounded-xl border border-white/[0.08] bg-[#18201b] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-white">Anthropic (Claude)</span>
               <span className="rounded bg-indigo-500/10 px-1.5 py-0.5 text-[10px] text-indigo-400 font-mono">
@@ -570,10 +570,10 @@ print(response.choices[0].message.content)`,
           </p>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#0c0e15]">
+        <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#18201b]">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-white/[0.08] bg-[#090a0f] text-slate-400 uppercase font-mono text-[11px]">
+              <tr className="border-b border-white/[0.08] bg-[#161d19] text-slate-400 uppercase font-mono text-[11px]">
                 <th className="py-3 px-4">Capability</th>
                 <th className="py-3 px-4 text-cyan-400 font-bold">NOVA AI API HUB</th>
                 <th className="py-3 px-4 text-slate-400">Direct Provider API</th>
@@ -641,7 +641,7 @@ print(response.choices[0].message.content)`,
             return (
               <div
                 key={faq.q}
-                className="rounded-xl border border-white/[0.08] bg-[#0c0e15] overflow-hidden transition"
+                className="rounded-xl border border-white/[0.08] bg-[#18201b] overflow-hidden transition"
               >
                 <button
                   type="button"
@@ -656,7 +656,7 @@ print(response.choices[0].message.content)`,
                   />
                 </button>
                 {isOpen && (
-                  <div className="border-t border-white/[0.06] bg-[#090a0f] p-4 text-xs leading-relaxed text-slate-300">
+                  <div className="border-t border-white/[0.06] bg-[#161d19] p-4 text-xs leading-relaxed text-slate-300">
                     {faq.a}
                   </div>
                 )}
@@ -667,7 +667,7 @@ print(response.choices[0].message.content)`,
       </section>
 
       {/* Final Launch Ready Call to Action */}
-      <section className="rounded-3xl border border-cyan-500/30 bg-gradient-to-r from-[#0c0e15] via-slate-900 to-[#121626] p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-6 shadow-[0_0_40px_rgba(6,182,212,0.15)]">
+      <section className="rounded-3xl border border-cyan-500/30 bg-gradient-to-r from-[#18201b] via-slate-900 to-[#1e2721] p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-6 shadow-[0_0_40px_rgba(91, 110, 88,0.15)]">
         <div className="space-y-2 max-w-xl">
           <div className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-cyan-400">
             <Sparkles className="h-3.5 w-3.5" />
@@ -686,7 +686,7 @@ print(response.choices[0].message.content)`,
           <button
             type="button"
             onClick={handleCreateProject}
-            className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-3 text-sm font-semibold text-slate-950 shadow-[0_0_20px_rgba(6,182,212,0.35)] transition-all hover:bg-cyan-400 hover:shadow-[0_0_25px_rgba(6,182,212,0.5)] active:scale-[0.98]"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#5B6E58] px-5 py-3 text-sm font-semibold text-[#E9EAD4] shadow-[0_0_20px_rgba(91,110,88,0.35)] border border-[#8A9A83]/30 transition-all hover:bg-[#6b8268] hover:shadow-[0_0_25px_rgba(91,110,88,0.5)] active:scale-[0.98]"
           >
             Create First Project
             <ArrowRight className="h-4 w-4" />

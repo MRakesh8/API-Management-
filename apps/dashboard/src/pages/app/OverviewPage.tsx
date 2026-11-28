@@ -84,7 +84,7 @@ export function OverviewPage() {
   if (projects.length === 0 && !loading) {
     return (
       <div className="py-16 text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 shadow-[0_0_25px_rgba(6,182,212,0.2)]">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 shadow-[0_0_25px_rgba(91, 110, 88,0.2)]">
           <Cpu className="h-8 w-8" />
         </div>
         <h2 className="mt-5 text-2xl font-bold tracking-tight text-white">Welcome to NOVA AI API HUB</h2>
@@ -95,7 +95,7 @@ export function OverviewPage() {
           <button
             type="button"
             onClick={() => navigate('/projects?action=create')}
-            className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.3)] active:scale-[0.98]"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#5B6E58] px-5 py-2.5 text-xs font-semibold text-[#E9EAD4] transition hover:bg-[#6b8268] border border-[#8A9A83]/30 shadow-[0_0_15px_rgba(91,110,88,0.35)] active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" />
             Create Your First Project
@@ -133,7 +133,7 @@ export function OverviewPage() {
             <select
               value={selectedProjectId}
               onChange={(e) => setSelectedProjectId(e.target.value)}
-              className="rounded-xl border border-white/[0.1] bg-[#0c0e15] px-3 py-1.5 text-xs font-medium text-slate-200 focus:border-cyan-500 focus:outline-none"
+              className="rounded-xl border border-white/[0.1] bg-[#18201b] px-3 py-1.5 text-xs font-medium text-slate-200 focus:border-cyan-500 focus:outline-none"
             >
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -147,7 +147,7 @@ export function OverviewPage() {
 
       {/* Simple Mode: Guided Onboarding Tracker */}
       {isSimple && (
-        <div className="rounded-2xl border border-cyan-500/20 bg-gradient-to-br from-cyan-950/20 via-[#0c0e15] to-indigo-950/20 p-6 space-y-6">
+        <div className="rounded-2xl border border-cyan-500/20 bg-gradient-to-br from-cyan-950/20 via-[#18201b] to-indigo-950/20 p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold uppercase tracking-wider text-cyan-400">
@@ -185,7 +185,7 @@ export function OverviewPage() {
               className={`rounded-xl border p-4 ${
                 activeCredsCount > 0
                   ? 'border-emerald-500/30 bg-emerald-950/20'
-                  : 'border-cyan-500/40 bg-cyan-950/30 shadow-[0_0_15px_rgba(6,182,212,0.15)]'
+                  : 'border-cyan-500/40 bg-cyan-950/30 shadow-[0_0_15px_rgba(91, 110, 88,0.15)]'
               }`}
             >
               <div className="flex items-center justify-between text-xs">
@@ -225,7 +225,7 @@ export function OverviewPage() {
               className={`rounded-xl border p-4 ${
                 activeKeysCount > 0
                   ? 'border-emerald-500/30 bg-emerald-950/20'
-                  : 'border-white/[0.08] bg-[#090a0f]'
+                  : 'border-white/[0.08] bg-[#161d19]'
               }`}
             >
               <div className="flex items-center justify-between text-xs">
@@ -263,7 +263,7 @@ export function OverviewPage() {
               className={`rounded-xl border p-4 ${
                 usage && usage.totalRequests > 0
                   ? 'border-emerald-500/30 bg-emerald-950/20'
-                  : 'border-white/[0.08] bg-[#090a0f]'
+                  : 'border-white/[0.08] bg-[#161d19]'
               }`}
             >
               <div className="flex items-center justify-between text-xs">
@@ -299,7 +299,7 @@ export function OverviewPage() {
 
       {/* Gateway Status Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5 transition hover:border-white/[0.15]">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5 transition hover:border-white/[0.15]">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Provider Health</span>
             <Activity className="h-4 w-4 text-cyan-400" />
@@ -317,7 +317,7 @@ export function OverviewPage() {
           <p className="mt-1 text-xs text-slate-400">Continuous Provider Probing</p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5 transition hover:border-white/[0.15]">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5 transition hover:border-white/[0.15]">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Connected Providers</span>
             <ShieldCheck className="h-4 w-4 text-emerald-400" />
@@ -330,7 +330,7 @@ export function OverviewPage() {
         </div>
 
         {isAdvanced ? (
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5 transition hover:border-white/[0.15]">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5 transition hover:border-white/[0.15]">
             <div className="flex items-center justify-between text-slate-400">
               <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Routing Pools</span>
               <Layers className="h-4 w-4 text-indigo-400" />
@@ -342,7 +342,7 @@ export function OverviewPage() {
             <p className="mt-1 text-xs text-slate-400">Active Routing Groups</p>
           </div>
         ) : (
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5 transition hover:border-white/[0.15]">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5 transition hover:border-white/[0.15]">
             <div className="flex items-center justify-between text-slate-400">
               <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Quick Action</span>
               <Play className="h-4 w-4 text-cyan-400" />
@@ -359,7 +359,7 @@ export function OverviewPage() {
           </div>
         )}
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5 transition hover:border-white/[0.15]">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5 transition hover:border-white/[0.15]">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">NOVA Client Keys</span>
             <KeyRound className="h-4 w-4 text-amber-400" />
@@ -374,7 +374,7 @@ export function OverviewPage() {
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
           <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Total Requests</span>
           <div className="mt-2 text-2xl font-bold text-white font-mono">
             {usage?.totalRequests.toLocaleString() ?? '0'}
@@ -382,7 +382,7 @@ export function OverviewPage() {
           <span className="text-xs text-emerald-400 font-medium font-mono">{successRate}% success rate</span>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
           <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Tokens Processed</span>
           <div className="mt-2 text-2xl font-bold text-white font-mono">
             {usage?.totalTokens ? usage.totalTokens.toLocaleString() : '0'}
@@ -392,7 +392,7 @@ export function OverviewPage() {
           </span>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
           <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Average Latency</span>
           <div className="mt-2 text-2xl font-bold text-white font-mono">
             {usage && usage.totalRequests > 0 ? `${usage.averageDurationMs} ms` : '—'}
@@ -400,7 +400,7 @@ export function OverviewPage() {
           <span className="text-xs text-slate-400">Round-trip gateway duration</span>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
           <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Failed Probes / Errors</span>
           <div className="mt-2 text-2xl font-bold text-white font-mono">
             {usage?.failedRequests ?? 0}
@@ -410,7 +410,7 @@ export function OverviewPage() {
       </div>
 
       {/* Quick Action Banner */}
-      <div className="rounded-2xl border border-cyan-500/20 bg-gradient-to-r from-cyan-950/20 via-[#0c0e15] to-indigo-950/20 p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-[0_0_20px_rgba(6,182,212,0.1)]">
+      <div className="rounded-2xl border border-cyan-500/20 bg-gradient-to-r from-cyan-950/20 via-[#18201b] to-indigo-950/20 p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-[0_0_20px_rgba(91, 110, 88,0.1)]">
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <Play className="h-4 w-4 text-cyan-400 fill-cyan-400/20" />
@@ -430,7 +430,7 @@ export function OverviewPage() {
           <Link
             to={`/playground?project=${selectedProjectId}`}
             data-testid="overview-open-playground-btn"
-            className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 transition shadow-[0_0_12px_rgba(6,182,212,0.3)]"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#5B6E58] px-4 py-2 text-xs font-semibold text-[#E9EAD4] hover:bg-[#6b8268] border border-[#8A9A83]/30 transition shadow-[0_0_12px_rgba(91,110,88,0.35)]"
           >
             Open Playground
             <ArrowRight className="h-3.5 w-3.5" />
@@ -439,7 +439,7 @@ export function OverviewPage() {
       </div>
 
       {/* Recent Requests Section */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-6 space-y-4">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-sm font-bold text-white">Recent Gateway Requests</h3>
@@ -455,7 +455,7 @@ export function OverviewPage() {
         </div>
 
         {recentRequests.length === 0 ? (
-          <div className="py-10 text-center border border-dashed border-white/[0.08] rounded-xl bg-[#08090d]">
+          <div className="py-10 text-center border border-dashed border-white/[0.08] rounded-xl bg-[#121815]">
             <Activity className="h-7 w-7 text-slate-600 mx-auto" />
             <p className="mt-2 text-xs text-slate-400">No gateway requests recorded for this project yet.</p>
             <p className="text-[11px] text-slate-500 mt-1">
@@ -469,9 +469,9 @@ export function OverviewPage() {
             </Link>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-white/[0.06] bg-[#08090d]">
+          <div className="overflow-x-auto rounded-xl border border-white/[0.06] bg-[#121815]">
             <table className="w-full text-left text-xs text-slate-300">
-              <thead className="border-b border-white/[0.08] bg-[#0a0c12] text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-400">
+              <thead className="border-b border-white/[0.08] bg-[#151c17] text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-400">
                 <tr>
                   <th className="py-2.5 px-4">Request ID</th>
                   <th className="py-2.5 px-4">Model</th>

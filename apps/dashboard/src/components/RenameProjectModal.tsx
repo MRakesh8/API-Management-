@@ -60,7 +60,7 @@ export function RenameProjectModal({
       aria-modal="true"
       aria-labelledby="rename-project-modal-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-white/[0.12] bg-[#0c0e15] p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+      <div className="w-full max-w-md rounded-2xl border border-white/[0.12] bg-[#18201b] p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
         <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
@@ -105,7 +105,7 @@ export function RenameProjectModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g., Production AI Gateway"
-              className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#08090d] px-3.5 py-2.5 text-xs text-white placeholder-slate-600 focus:border-cyan-500 focus:outline-none transition"
+              className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#121815] px-3.5 py-2.5 text-xs text-white placeholder-slate-600 focus:border-cyan-500 focus:outline-none transition"
               autoFocus
             />
           </div>
@@ -122,7 +122,7 @@ export function RenameProjectModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Enter optional description..."
-              className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#08090d] px-3.5 py-2 text-xs text-white placeholder-slate-600 focus:border-cyan-500 focus:outline-none transition"
+              className="mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#121815] px-3.5 py-2 text-xs text-white placeholder-slate-600 focus:border-cyan-500 focus:outline-none transition"
             />
           </div>
 
@@ -139,7 +139,7 @@ export function RenameProjectModal({
               type="submit"
               disabled={submitting || !name.trim()}
               data-testid="rename-project-submit-btn"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 transition shadow-[0_0_12px_rgba(6,182,212,0.3)] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5B6E58] px-4 py-2 text-xs font-semibold text-[#E9EAD4] hover:bg-[#6b8268] border border-[#8A9A83]/30 transition shadow-[0_0_12px_rgba(91,110,88,0.35)] disabled:opacity-50"
             >
               {submitting ? (
                 <>

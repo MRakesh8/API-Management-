@@ -41,9 +41,9 @@ export function LoginPage() {
         className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[400px] w-[500px] -translate-x-1/2 -translate-y-1/2 bg-cyan-500/10 blur-[100px]"
       />
 
-      <div className="w-full max-w-md rounded-2xl border border-white/[0.1] bg-[#0c0e15] p-8 shadow-2xl backdrop-blur-xl">
+      <div className="w-full max-w-md rounded-2xl border border-white/[0.1] bg-[#18201b] p-8 shadow-2xl backdrop-blur-xl">
         <div className="flex items-center gap-2.5 mb-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500/20 to-indigo-600/30 border border-cyan-500/30 text-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.2)]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500/20 to-indigo-600/30 border border-cyan-500/30 text-cyan-400 shadow-[0_0_15px_rgba(91, 110, 88,0.2)]">
             <Cpu className="h-5 w-5" />
           </div>
           <div>

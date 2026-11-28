@@ -70,8 +70,8 @@ export function Layout() {
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium tracking-tight transition-all duration-150 ${
       isActive
-        ? 'bg-cyan-500/15 text-cyan-300 font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]'
-        : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
+        ? 'bg-[#5B6E58]/30 text-[#E9EAD4] font-semibold border border-[#5B6E58]/40 shadow-[inset_0_1px_0_rgba(233,234,212,0.1)]'
+        : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 border border-transparent'
     }`;
 
   const quickJump = (path: string) => {
@@ -80,9 +80,9 @@ export function Layout() {
   };
 
   return (
-    <div className="min-h-screen bg-[#08090d] text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#121815] text-slate-100 flex flex-col font-sans">
       {/* Top Ambient Infrastructure Status Bar */}
-      <div className="border-b border-white/[0.05] bg-[#0c0e15]/90 px-4 py-1 text-[11px] text-slate-400 backdrop-blur-md">
+      <div className="border-b border-white/[0.05] bg-[#18201b]/90 px-4 py-1 text-[11px] text-slate-400 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-screen-2xl items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="relative flex h-2 w-2">
@@ -108,7 +108,7 @@ export function Layout() {
       </div>
 
       {/* Main Navigation Header */}
-      <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#090a0f]/90 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#161d19]/90 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-screen-2xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex items-center gap-5">
             <button
@@ -123,7 +123,7 @@ export function Layout() {
 
             {/* Brand Logo */}
             <Link to="/" className="group flex items-center gap-2.5 text-white">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500/20 to-indigo-600/30 border border-cyan-500/30 text-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.15)] transition-transform group-hover:scale-105">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500/20 to-indigo-600/30 border border-cyan-500/30 text-cyan-400 shadow-[0_0_15px_rgba(91, 110, 88,0.15)] transition-transform group-hover:scale-105">
                 <Cpu className="h-4 w-4" />
               </div>
               <div className="flex items-center gap-1.5">
@@ -200,7 +200,7 @@ export function Layout() {
             </button>
 
             {authenticated && (
-              <div className="hidden sm:flex items-center rounded-lg border border-white/[0.08] bg-[#0c0e15] p-0.5 text-xs font-medium">
+              <div className="hidden sm:flex items-center rounded-lg border border-white/[0.08] bg-[#18201b] p-0.5 text-xs font-medium">
                 <button
                   type="button"
                   onClick={() => setMode('simple')}
@@ -236,7 +236,7 @@ export function Layout() {
               type="button"
               onClick={handleCreateProjectClick}
               data-testid="nav-create-project-btn"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400 shadow-[0_0_12px_rgba(6,182,212,0.3)] active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#5B6E58] px-3 py-1.5 text-xs font-semibold text-[#E9EAD4] transition hover:bg-[#6b8268] border border-[#8A9A83]/30 shadow-[0_0_12px_rgba(91,110,88,0.35)] active:scale-[0.98]"
             >
               <Plus className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">New Project</span>
@@ -288,7 +288,7 @@ export function Layout() {
 
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <nav className="flex flex-col gap-1 border-t border-white/[0.08] bg-[#0c0e15] px-4 py-3 md:hidden">
+          <nav className="flex flex-col gap-1 border-t border-white/[0.08] bg-[#18201b] px-4 py-3 md:hidden">
             {authenticated ? (
               <>
                 <NavLink to="/overview" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>
@@ -365,7 +365,7 @@ export function Layout() {
       </main>
 
       {/* Modern Developer-Centric Footer */}
-      <footer className="mt-auto border-t border-white/[0.07] bg-[#07080b] text-slate-400">
+      <footer className="mt-auto border-t border-white/[0.07] bg-[#0e1411] text-slate-400">
         <div className="mx-auto w-full max-w-screen-2xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 gap-8 md:grid-cols-4 lg:grid-cols-5">
             <div className="col-span-2">
@@ -473,7 +473,7 @@ export function Layout() {
       {/* ⌘K Command Palette Modal */}
       {searchPaletteOpen && (
         <div className="fixed inset-0 z-50 flex items-start justify-center pt-24 px-4 bg-black/70 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border border-white/[0.12] bg-[#0c0e15] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="w-full max-w-lg rounded-2xl border border-white/[0.12] bg-[#18201b] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center border-b border-white/[0.08] px-4 py-3">
               <Search className="h-4 w-4 text-slate-400 mr-2" />
               <input
@@ -547,7 +547,7 @@ export function Layout() {
                 <span className="font-mono text-slate-500 text-[10px]">Jump</span>
               </button>
             </div>
-            <div className="border-t border-white/[0.06] bg-[#08090d] px-4 py-2 text-[11px] text-slate-500 flex justify-between">
+            <div className="border-t border-white/[0.06] bg-[#121815] px-4 py-2 text-[11px] text-slate-500 flex justify-between">
               <span>Press <kbd className="kbd-badge">ESC</kbd> to exit</span>
               <span>NOVA Navigation Engine</span>
             </div>

@@ -69,7 +69,7 @@ export function DocsPage() {
 
       {tab === 'openai' && (
         <div className="space-y-6">
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-6 space-y-4">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-6 space-y-4">
             <h2 className="text-base font-semibold text-white">
               OpenAI-Compatible Chat Completions (<code className="text-cyan-300 font-mono text-xs">POST /v1/chat/completions</code>)
             </h2>
@@ -88,7 +88,7 @@ export function DocsPage() {
                 <span>{copiedId === 'curl' ? 'Copied' : 'Copy'}</span>
               </button>
             </div>
-            <pre className="overflow-x-auto rounded-xl border border-white/[0.06] bg-[#08090d] p-4 text-xs font-mono text-slate-200">
+            <pre className="overflow-x-auto rounded-xl border border-white/[0.06] bg-[#121815] p-4 text-xs font-mono text-slate-200">
 {`curl -X POST http://localhost:4100/v1/chat/completions \\
   -H "Authorization: Bearer nova_pk_live_YOUR_PROJECT_KEY" \\
   -H "Content-Type: application/json" \\
@@ -114,7 +114,7 @@ export function DocsPage() {
                 <span>{copiedId === 'py' ? 'Copied' : 'Copy'}</span>
               </button>
             </div>
-            <pre className="overflow-x-auto rounded-xl border border-white/[0.06] bg-[#08090d] p-4 text-xs font-mono text-slate-200">
+            <pre className="overflow-x-auto rounded-xl border border-white/[0.06] bg-[#121815] p-4 text-xs font-mono text-slate-200">
 {`from openai import OpenAI
 
 client = OpenAI(
@@ -136,7 +136,7 @@ print(response.choices[0].message.content)`}
 
       {tab === 'gemini' && (
         <div className="space-y-6">
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-6 space-y-4">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-6 space-y-4">
             <h2 className="text-base font-semibold text-white">
               Gemini-Native REST Interface
             </h2>
@@ -145,7 +145,7 @@ print(response.choices[0].message.content)`}
             </p>
 
             <h3 className="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-400">Standard Generation</h3>
-            <pre className="overflow-x-auto rounded-xl border border-white/[0.06] bg-[#08090d] p-4 text-xs font-mono text-slate-200">
+            <pre className="overflow-x-auto rounded-xl border border-white/[0.06] bg-[#121815] p-4 text-xs font-mono text-slate-200">
 {`curl -X POST "http://localhost:4100/v1beta/models/gemini-1.5-flash:generateContent" \\
   -H "x-goog-api-key: nova_pk_live_YOUR_PROJECT_KEY" \\
   -H "Content-Type: application/json" \\
@@ -168,7 +168,7 @@ print(response.choices[0].message.content)`}
 
       {tab === 'catalog' && (
         <div className="space-y-6">
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-6 space-y-4">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-6 space-y-4">
             <h2 className="text-base font-semibold text-white">
               Model Catalog &amp; Discovery (<code className="text-cyan-300 font-mono text-xs">GET /v1/models</code>)
             </h2>
@@ -176,7 +176,7 @@ print(response.choices[0].message.content)`}
               Query the models supported across your project's configured provider credentials. Compatible with standard OpenAI <code className="text-cyan-300 font-mono text-xs">/v1/models</code> listing.
             </p>
 
-            <pre className="overflow-x-auto rounded-xl border border-white/[0.06] bg-[#08090d] p-4 text-xs font-mono text-slate-200">
+            <pre className="overflow-x-auto rounded-xl border border-white/[0.06] bg-[#121815] p-4 text-xs font-mono text-slate-200">
 {`curl http://localhost:4100/v1/models \\
   -H "Authorization: Bearer nova_pk_live_YOUR_PROJECT_KEY"`}
             </pre>
@@ -186,7 +186,7 @@ print(response.choices[0].message.content)`}
 
       {tab === 'auth' && (
         <div className="space-y-6">
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-6 space-y-4">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-6 space-y-4">
             <div className="flex items-center gap-2 text-white">
               <KeyRound className="h-5 w-5 text-cyan-400" />
               <h2 className="text-base font-semibold">Dual-Plane Security &amp; Authorization</h2>
@@ -196,13 +196,13 @@ print(response.choices[0].message.content)`}
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-white/[0.08] bg-[#090a0f] p-4 space-y-2">
+              <div className="rounded-xl border border-white/[0.08] bg-[#161d19] p-4 space-y-2">
                 <div className="text-[10px] font-mono font-semibold uppercase tracking-wider text-cyan-400">Control Plane (Dashboard)</div>
                 <p className="text-xs text-slate-400">
                   Secured by Google OAuth session cookies with strict SameSite, HttpOnly, and anti-CSRF protection. Manages projects, vaults, credentials, and API groups.
                 </p>
               </div>
-              <div className="rounded-xl border border-white/[0.08] bg-[#090a0f] p-4 space-y-2">
+              <div className="rounded-xl border border-white/[0.08] bg-[#161d19] p-4 space-y-2">
                 <div className="text-[10px] font-mono font-semibold uppercase tracking-wider text-emerald-400">Data Plane (AI Gateway)</div>
                 <p className="text-xs text-slate-400">
                   Stateless authentication via <code className="text-emerald-300 font-mono">nova_pk_live_...</code> project keys hashed using HMAC-SHA256. Zero cookies, zero browser state.

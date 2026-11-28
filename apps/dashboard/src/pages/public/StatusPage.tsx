@@ -91,7 +91,7 @@ export function StatusPage() {
       </div>
 
       {/* 90-Day System Uptime Visualizer Bar */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-6 space-y-3">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-6 space-y-3">
         <div className="flex items-center justify-between text-xs font-medium">
           <span className="text-white font-semibold flex items-center gap-2">
             <Globe className="h-4 w-4 text-cyan-400" />
@@ -121,7 +121,7 @@ export function StatusPage() {
       {/* Core Services Telemetry Grid */}
       <div className="grid gap-4 sm:grid-cols-2">
         {/* Control Plane API Card */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5 space-y-4">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
@@ -144,13 +144,13 @@ export function StatusPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="rounded-xl border border-white/[0.06] bg-[#08090d] p-3">
+            <div className="rounded-xl border border-white/[0.06] bg-[#121815] p-3">
               <span className="text-[10px] uppercase font-mono tracking-wider text-slate-500">PostgreSQL</span>
               <p className="mt-1 font-mono font-semibold text-emerald-400 uppercase">
                 {cpHealth?.db ?? 'healthy'}
               </p>
             </div>
-            <div className="rounded-xl border border-white/[0.06] bg-[#08090d] p-3">
+            <div className="rounded-xl border border-white/[0.06] bg-[#121815] p-3">
               <span className="text-[10px] uppercase font-mono tracking-wider text-slate-500">Redis Cache</span>
               <p className="mt-1 font-mono font-semibold text-emerald-400 uppercase">
                 {cpHealth?.redis ?? 'healthy'}
@@ -160,7 +160,7 @@ export function StatusPage() {
         </div>
 
         {/* AI Gateway Proxy Card */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5 space-y-4">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
@@ -183,13 +183,13 @@ export function StatusPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="rounded-xl border border-white/[0.06] bg-[#08090d] p-3">
+            <div className="rounded-xl border border-white/[0.06] bg-[#121815] p-3">
               <span className="text-[10px] uppercase font-mono tracking-wider text-slate-500">Dynamic Router</span>
               <p className="mt-1 font-mono font-semibold text-emerald-400 uppercase">
                 &lt; 0.8ms Lua
               </p>
             </div>
-            <div className="rounded-xl border border-white/[0.06] bg-[#08090d] p-3">
+            <div className="rounded-xl border border-white/[0.06] bg-[#121815] p-3">
               <span className="text-[10px] uppercase font-mono tracking-wider text-slate-500">Envelope Decryption</span>
               <p className="mt-1 font-mono font-semibold text-cyan-400 uppercase">
                 AES-256-GCM
@@ -200,13 +200,13 @@ export function StatusPage() {
       </div>
 
       {/* Regional Latency Benchmarks */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-6 space-y-4">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-6 space-y-4">
         <h2 className="text-sm font-semibold text-white flex items-center gap-2">
           <Clock className="h-4 w-4 text-cyan-400" />
           Global Edge Node Latency Benchmarks
         </h2>
         <div className="grid gap-3 sm:grid-cols-3 text-xs">
-          <div className="rounded-xl border border-white/[0.06] bg-[#08090d] p-3.5">
+          <div className="rounded-xl border border-white/[0.06] bg-[#121815] p-3.5">
             <div className="flex items-center justify-between">
               <span className="text-slate-400">US-East (N. Virginia)</span>
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
@@ -215,7 +215,7 @@ export function StatusPage() {
             <span className="text-[10px] text-slate-500 font-mono">Gateway Ping</span>
           </div>
 
-          <div className="rounded-xl border border-white/[0.06] bg-[#08090d] p-3.5">
+          <div className="rounded-xl border border-white/[0.06] bg-[#121815] p-3.5">
             <div className="flex items-center justify-between">
               <span className="text-slate-400">EU-Central (Frankfurt)</span>
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
@@ -224,7 +224,7 @@ export function StatusPage() {
             <span className="text-[10px] text-slate-500 font-mono">Gateway Ping</span>
           </div>
 
-          <div className="rounded-xl border border-white/[0.06] bg-[#08090d] p-3.5">
+          <div className="rounded-xl border border-white/[0.06] bg-[#121815] p-3.5">
             <div className="flex items-center justify-between">
               <span className="text-slate-400">AP-South (Mumbai)</span>
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
@@ -236,13 +236,13 @@ export function StatusPage() {
       </div>
 
       {/* Past Incidents Log */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-6 space-y-4">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-6 space-y-4">
         <h2 className="text-sm font-semibold text-white flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-emerald-400" />
           Incident &amp; Maintenance History
         </h2>
         <div className="space-y-3 text-xs">
-          <div className="flex items-start gap-3 rounded-xl border border-white/[0.06] bg-[#08090d] p-3.5">
+          <div className="flex items-start gap-3 rounded-xl border border-white/[0.06] bg-[#121815] p-3.5">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
             <div>
               <p className="font-semibold text-white">All Gateway Clusters Fully Operational</p>

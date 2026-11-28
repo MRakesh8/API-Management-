@@ -58,7 +58,7 @@ export function PublicDashboardPage() {
           type="button"
           onClick={handleCreateOwnProject}
           data-testid="public-dash-create-project-btn"
-          className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2.5 text-xs font-semibold text-slate-950 shadow-[0_0_15px_rgba(6,182,212,0.3)] transition hover:bg-cyan-400 active:scale-[0.98]"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#5B6E58] px-4 py-2.5 text-xs font-semibold text-[#E9EAD4] shadow-[0_0_15px_rgba(91,110,88,0.35)] border border-[#8A9A83]/30 transition hover:bg-[#6b8268] active:scale-[0.98]"
         >
           Create Your Project
           <ArrowRight className="h-4 w-4" />
@@ -87,7 +87,7 @@ export function PublicDashboardPage() {
       {data && (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
               <p className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
                 Sample Group Status
               </p>
@@ -96,7 +96,7 @@ export function PublicDashboardPage() {
                 {data.demoGroupSnapshot.status}
               </p>
             </div>
-            <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
               <p className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
                 Group Performance Score
               </p>
@@ -104,7 +104,7 @@ export function PublicDashboardPage() {
                 {data.demoGroupSnapshot.groupScore} <span className="text-xs text-slate-500">/ 100</span>
               </p>
             </div>
-            <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
               <p className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
                 Eligible Credentials
               </p>
@@ -112,7 +112,7 @@ export function PublicDashboardPage() {
                 {data.demoGroupSnapshot.eligibleCount} / {data.demoGroupSnapshot.totalCount}
               </p>
             </div>
-            <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
               <p className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
                 Routing Policy
               </p>
@@ -123,7 +123,7 @@ export function PublicDashboardPage() {
           </div>
 
           <div className="grid gap-6 lg:grid-cols-3">
-            <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-6 lg:col-span-2 space-y-4">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-6 lg:col-span-2 space-y-4">
               <div>
                 <h2 className="text-base font-semibold text-white">
                   {data.demoGroupSnapshot.groupName} — Ranked Rotation Preview
@@ -134,10 +134,10 @@ export function PublicDashboardPage() {
                 </p>
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-white/[0.06] bg-[#08090d]">
+              <div className="overflow-x-auto rounded-xl border border-white/[0.06] bg-[#121815]">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-white/[0.08] bg-[#0a0c12] text-[11px] font-mono uppercase text-slate-400">
+                    <tr className="border-b border-white/[0.08] bg-[#151c17] text-[11px] font-mono uppercase text-slate-400">
                       <th className="py-2.5 px-4">Rank</th>
                       <th className="py-2.5 px-4">Demo Credential</th>
                       <th className="py-2.5 px-4">Health Score</th>
@@ -175,7 +175,7 @@ export function PublicDashboardPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-6 space-y-4">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-6 space-y-4">
               <div>
                 <h2 className="text-base font-semibold text-white">Health Score Weights</h2>
                 <p className="mt-1 text-xs text-slate-400">

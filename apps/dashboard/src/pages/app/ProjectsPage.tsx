@@ -150,7 +150,7 @@ export function ProjectsPage() {
           type="button"
           onClick={handleOpenCreate}
           data-testid="projects-new-btn"
-          className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2.5 text-xs font-semibold text-slate-950 shadow-[0_0_15px_rgba(6,182,212,0.3)] transition hover:bg-cyan-400 active:scale-[0.98]"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#5B6E58] px-4 py-2.5 text-xs font-semibold text-[#E9EAD4] shadow-[0_0_15px_rgba(91,110,88,0.35)] border border-[#8A9A83]/30 transition hover:bg-[#6b8268] active:scale-[0.98]"
         >
           <Plus className="h-4 w-4" />
           New Project
@@ -166,7 +166,7 @@ export function ProjectsPage() {
       {loading ? (
         <div className="py-12 text-center text-xs font-mono text-slate-400">Loading projects...</div>
       ) : projects.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#0c0e15] p-12 text-center">
+        <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#18201b] p-12 text-center">
           <p className="text-sm font-semibold text-white">No projects created yet</p>
           <p className="mt-1 text-xs text-slate-400">
             Create your first NOVA Project to issue a Project API Key and connect providers.
@@ -187,7 +187,7 @@ export function ProjectsPage() {
             <div
               key={project.id}
               data-testid={`project-card-${project.id}`}
-              className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#0c0e15] p-5 hover:border-white/[0.16] transition-all"
+              className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#18201b] p-5 hover:border-white/[0.16] transition-all"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
