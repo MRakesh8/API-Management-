@@ -2,87 +2,86 @@
 
 @theme {
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Theme Palette provided: Cypress, Artichoke Green, Grey, Greenish Beige, Pale Spring Bud */
-  --color-cypress: #3A4A3F;
-  --color-artichoke: #5B6E58;
-  --color-sage: #8A9A83;
-  --color-greenish-beige: #C7C8B7;
-  --color-pale-spring-bud: #E9EAD4;
+  /* Google Material Design 3 / Cloud Console Palette */
+  --color-g-blue: #1A73E8;
+  --color-g-blue-hover: #1765CC;
+  --color-g-blue-50: #E8F0FE;
+  --color-g-blue-100: #D2E3FC;
+  --color-g-blue-700: #1967D2;
+  --color-g-blue-800: #174EA6;
 
-  /* Background surfaces derived harmoniously from Cypress (#3A4A3F) */
-  --color-surface-bg: #121815;
-  --color-surface-card: #18201b;
-  --color-surface-card-elevated: #222b24;
-  --color-surface-border: #3A4A3F;
+  --color-g-ink: #202124;
+  --color-g-ink-secondary: #3C4043;
+  --color-g-ink-muted: #5F6368;
+  --color-g-ink-subtle: #80868B;
 
-  /* Overriding cyan tokens across the app to match theme */
-  --color-cyan-50: #f6f7f1;
-  --color-cyan-100: #e9ead4;
-  --color-cyan-200: #d8dabf;
-  --color-cyan-300: #c7c8b7;
-  --color-cyan-400: #8a9a83;
-  --color-cyan-500: #5b6e58;
-  --color-cyan-600: #4a5a48;
-  --color-cyan-700: #3a4a3f;
-  --color-cyan-800: #2b3830;
-  --color-cyan-900: #1d2520;
-  --color-cyan-950: #121815;
+  --color-g-surface: #FFFFFF;
+  --color-g-surface-alt: #F8F9FA;
+  --color-g-surface-tonal: #F1F3F4;
+  --color-g-border: #DADCE0;
+  --color-g-border-subtle: #E8EAED;
 
-  /* Overriding indigo tokens across modals and forms to match theme */
-  --color-indigo-50: #f6f7f1;
-  --color-indigo-100: #e9ead4;
-  --color-indigo-200: #d8dabf;
-  --color-indigo-300: #c7c8b7;
-  --color-indigo-400: #8a9a83;
-  --color-indigo-500: #5b6e58;
-  --color-indigo-600: #4a5a48;
-  --color-indigo-700: #3a4a3f;
-  --color-indigo-800: #2b3830;
-  --color-indigo-900: #1d2520;
-  --color-indigo-950: #121815;
+  /* Semantic Google Colors */
+  --color-g-green: #1E8E3E;
+  --color-g-green-bg: #E6F4EA;
+  --color-g-yellow: #E37400;
+  --color-g-yellow-bg: #FEF7E0;
+  --color-g-red: #D93025;
+  --color-g-red-bg: #FCE8E6;
 
-  /* Overriding sky tokens to match theme */
-  --color-sky-50: #f6f7f1;
-  --color-sky-100: #e9ead4;
-  --color-sky-200: #d8dabf;
-  --color-sky-300: #c7c8b7;
-  --color-sky-400: #8a9a83;
-  --color-sky-500: #5b6e58;
-  --color-sky-600: #4a5a48;
-  --color-sky-700: #3a4a3f;
-  --color-sky-800: #2b3830;
-  --color-sky-900: #1d2520;
-  --color-sky-950: #121815;
+  /* Map standard cyan/indigo/sky/purple utility tokens cleanly to Google Blue */
+  --color-cyan-50: #E8F0FE;
+  --color-cyan-100: #D2E3FC;
+  --color-cyan-200: #AECBFA;
+  --color-cyan-300: #8AB4F8;
+  --color-cyan-400: #4285F4;
+  --color-cyan-500: #1A73E8;
+  --color-cyan-600: #1967D2;
+  --color-cyan-700: #185ABC;
+  --color-cyan-800: #174EA6;
+  --color-cyan-900: #174EA6;
+  --color-cyan-950: #0D2B5E;
 
-  /* Harmonizing emerald tokens with theme */
-  --color-emerald-400: #8a9a83;
-  --color-emerald-500: #5b6e58;
-  --color-emerald-600: #4a5a48;
+  --color-indigo-50: #E8F0FE;
+  --color-indigo-100: #D2E3FC;
+  --color-indigo-200: #AECBFA;
+  --color-indigo-300: #8AB4F8;
+  --color-indigo-400: #4285F4;
+  --color-indigo-500: #1A73E8;
+  --color-indigo-600: #1967D2;
+  --color-indigo-700: #185ABC;
+  --color-indigo-800: #174EA6;
+  --color-indigo-900: #174EA6;
+  --color-indigo-950: #0D2B5E;
 
-  /* Overriding slate to create an organic earthy dark mode */
-  --color-slate-50: #fbfbf8;
-  --color-slate-100: #e9ead4;
-  --color-slate-200: #dedfc7;
-  --color-slate-300: #c7c8b7;
-  --color-slate-400: #a4b09e;
-  --color-slate-500: #8a9a83;
-  --color-slate-600: #5b6e58;
-  --color-slate-700: #3a4a3f;
-  --color-slate-800: #222b24;
-  --color-slate-900: #18201b;
-  --color-slate-950: #121815;
+  --color-sky-50: #E8F0FE;
+  --color-sky-100: #D2E3FC;
+  --color-sky-200: #AECBFA;
+  --color-sky-300: #8AB4F8;
+  --color-sky-400: #4285F4;
+  --color-sky-500: #1A73E8;
+  --color-sky-600: #1967D2;
+  --color-sky-700: #185ABC;
+  --color-sky-800: #174EA6;
+  --color-sky-900: #174EA6;
+  --color-sky-950: #0D2B5E;
 }
 
 @layer base {
   body {
-    background-color: #121815;
-    color: #e9ead4;
+    background-color: #F8F9FA;
+    color: #202124;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
   }
 
   code, pre, kbd {
@@ -90,53 +89,53 @@
   }
 
   ::selection {
-    background-color: rgba(91, 110, 88, 0.45);
-    color: #e9ead4;
+    background-color: #D2E3FC;
+    color: #174EA6;
   }
 }
 
-/* Subtle modern dark scrollbars */
+/* Crisp Google-style scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(138, 154, 131, 0.25);
+  background: #DADCE0;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(138, 154, 131, 0.5);
+  background: #BDC1C6;
 }
 
-/* Human-Designer Bespoke Obsidian & Micro-Surface Utilities */
+/* Subtle architectural grid & dot backgrounds */
 .bg-grid-subtle {
   background-size: 32px 32px;
-  background-image: 
-    linear-gradient(to right, rgba(138, 154, 131, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(138, 154, 131, 0.05) 1px, transparent 1px);
+  background-image:
+    linear-gradient(to right, rgba(60, 64, 67, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(60, 64, 67, 0.04) 1px, transparent 1px);
 }
 
 .bg-dots-subtle {
   background-size: 24px 24px;
-  background-image: radial-gradient(circle, rgba(199, 200, 183, 0.1) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(60, 64, 67, 0.08) 1px, transparent 1px);
 }
 
-.glass-card {
-  background-color: rgba(24, 32, 27, 0.85);
-  border: 1px solid rgba(58, 74, 63, 0.6);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+/* Google Material 3 Surface Cards */
+.glass-card,
+.g-card {
+  background-color: #FFFFFF;
+  border: 1px solid #DADCE0;
+  box-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.06);
 }
 
-.glass-card-elevated {
-  background-color: rgba(34, 43, 36, 0.9);
-  border: 1px solid rgba(138, 154, 131, 0.35);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+.glass-card-elevated,
+.g-card-elevated {
+  background-color: #FFFFFF;
+  border: 1px solid #DADCE0;
+  box-shadow: 0 1px 3px 0 rgba(60, 64, 67, 0.12), 0 4px 8px 3px rgba(60, 64, 67, 0.06);
 }
 
 .kbd-badge {
@@ -147,28 +146,13 @@
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   font-weight: 500;
-  color: #c7c8b7;
-  background-color: rgba(34, 43, 36, 0.8);
-  border: 1px solid rgba(58, 74, 63, 0.8);
+  color: #5F6368;
+  background-color: #F1F3F4;
+  border: 1px solid #DADCE0;
   border-radius: 0.375rem;
-  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.4);
-}
-
-/* Ensure primary action buttons have high contrast and theme colors */
-button.bg-cyan-500, a.bg-cyan-500 {
-  background-color: #5B6E58 !important;
-  color: #E9EAD4 !important;
-  border: 1px solid rgba(138, 154, 131, 0.35);
-  box-shadow: 0 0 15px rgba(91, 110, 88, 0.3);
-}
-
-button.bg-cyan-500:hover, a.bg-cyan-500:hover {
-  background-color: #6b8268 !important;
-  box-shadow: 0 0 20px rgba(91, 110, 88, 0.5);
 }
 
 :focus-visible {
-  outline: 2px solid #5B6E58;
-  outline-offset: 1px;
+  outline: 2px solid #1A73E8;
+  outline-offset: 2px;
 }
-

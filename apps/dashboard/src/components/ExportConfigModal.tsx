@@ -43,63 +43,63 @@ export function ExportConfigModal({ isOpen, onClose, project }: ExportConfigModa
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#F8F9FA]/80 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="export-config-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+      <div className="w-full max-w-md rounded-2xl border border-[#DADCE0] bg-white p-6 shadow-2xl">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F0FE] text-[#1A73E8]">
               <Download className="h-5 w-5" />
             </div>
             <div>
-              <h2 id="export-config-title" className="text-lg font-semibold text-white">
+              <h2 id="export-config-title" className="text-lg font-semibold text-slate-900">
                 Export Configuration
               </h2>
-              <p className="text-xs text-slate-400">Download sanitized project configuration</p>
+              <p className="text-xs text-slate-600">Download sanitized project configuration</p>
             </div>
           </div>
           <button
             onClick={onClose}
             disabled={downloading}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-50"
+            className="rounded-lg p-1.5 text-slate-600 hover:bg-[#F8F9FA] hover:text-[#1A73E8] disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-950/20 p-4 text-xs text-emerald-200 flex items-start gap-3">
-          <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-emerald-400" />
+        <div className="mt-4 rounded-xl border border-[#CEEAD6] bg-emerald-950/20 p-4 text-xs text-emerald-200 flex items-start gap-3">
+          <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-[#1E8E3E]" />
           <div>
             <strong>Strict Zero-Secret Export:</strong> Plaintext API keys, encryption keys (DEKs), and encrypted secret blobs are completely excluded from the export for your security.
           </div>
         </div>
 
         {error && (
-          <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+          <div className="mt-4 rounded-xl border border-[#FAD2CF] bg-[#FCE8E6] p-3 text-xs text-[#D93025]">
             {error}
           </div>
         )}
 
         <div className="mt-5 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-2">Export Format</label>
+            <label className="block text-xs font-medium text-slate-700 mb-2">Export Format</label>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setFormat('json')}
                 className={`flex items-center gap-2.5 rounded-xl border p-3 text-left transition-all ${
                   format === 'json'
-                    ? 'border-cyan-500 bg-cyan-500/10 text-white'
-                    : 'border-slate-800 bg-slate-950/40 text-slate-400 hover:border-slate-700 hover:text-slate-300'
+                    ? 'border-cyan-500 bg-[#E8F0FE] text-white'
+                    : 'border-[#DADCE0] bg-[#F8F9FA]/40 text-white hover:border-[#DADCE0] hover:text-slate-700'
                 }`}
               >
-                <FileJson className={`h-5 w-5 ${format === 'json' ? 'text-cyan-400' : 'text-slate-500'}`} />
+                <FileJson className={`h-5 w-5 ${format === 'json' ? 'text-[#1A73E8]' : 'text-slate-500'}`} />
                 <div>
                   <div className="text-xs font-semibold">JSON Format</div>
-                  <div className="text-[10px] text-slate-400">Structured backup</div>
+                  <div className="text-[10px] text-slate-600">Structured backup</div>
                 </div>
               </button>
 
@@ -108,16 +108,16 @@ export function ExportConfigModal({ isOpen, onClose, project }: ExportConfigModa
                 onClick={() => setFormat('csv')}
                 className={`flex items-center gap-2.5 rounded-xl border p-3 text-left transition-all ${
                   format === 'csv'
-                    ? 'border-cyan-500 bg-cyan-500/10 text-white'
-                    : 'border-slate-800 bg-slate-950/40 text-slate-400 hover:border-slate-700 hover:text-slate-300'
+                    ? 'border-cyan-500 bg-[#E8F0FE] text-white'
+                    : 'border-[#DADCE0] bg-[#F8F9FA]/40 text-white hover:border-[#DADCE0] hover:text-slate-700'
                 }`}
               >
                 <FileSpreadsheet
-                  className={`h-5 w-5 ${format === 'csv' ? 'text-cyan-400' : 'text-slate-500'}`}
+                  className={`h-5 w-5 ${format === 'csv' ? 'text-[#1A73E8]' : 'text-slate-500'}`}
                 />
                 <div>
                   <div className="text-xs font-semibold">CSV Format</div>
-                  <div className="text-[10px] text-slate-400">Spreadsheet friendly</div>
+                  <div className="text-[10px] text-slate-600">Spreadsheet friendly</div>
                 </div>
               </button>
             </div>
@@ -128,7 +128,7 @@ export function ExportConfigModal({ isOpen, onClose, project }: ExportConfigModa
               type="button"
               onClick={onClose}
               disabled={downloading}
-              className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 disabled:opacity-50"
+              className="rounded-xl border border-[#DADCE0] px-4 py-2 text-xs font-medium text-slate-700 hover:bg-[#F8F9FA] disabled:opacity-50"
             >
               Cancel
             </button>

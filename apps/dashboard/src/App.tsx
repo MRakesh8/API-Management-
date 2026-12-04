@@ -9,6 +9,7 @@ import { ProjectDetailPage } from './pages/app/ProjectDetailPage';
 import { ProjectsPage } from './pages/app/ProjectsPage';
 import { SettingsPage } from './pages/app/SettingsPage';
 import { UsagePage } from './pages/app/UsagePage';
+import { ChatPage } from './pages/app/ChatPage';
 import { DocsPage } from './pages/public/DocsPage';
 import { LandingPage } from './pages/public/LandingPage';
 import { LoginPage } from './pages/public/LoginPage';
@@ -28,6 +29,7 @@ export function App() {
               <Route path="/status" element={<StatusPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/overview" element={<OverviewPage />} />
+              <Route path="/chat" element={<ChatPage />} />
               <Route path="/playground" element={<PlaygroundPage />} />
               <Route path="/requests" element={<GatewayRequestsPage />} />
               <Route path="/usage" element={<UsagePage />} />

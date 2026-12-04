@@ -17,6 +17,8 @@ export interface ProjectItem {
   slug: string;
   description: string;
   status: 'active' | 'archived';
+  projectType?: string;
+  websiteUrl?: string | null;
   rpmLimit: number;
   monthlyRequestLimit: number | null;
   createdAt: string;
@@ -276,14 +278,29 @@ export const cpApi = {
   listProjects: () => requestJson<{ projects: ProjectItem[] }>('/api/cp/projects'),
   getProject: (projectId: string) =>
     requestJson<{ project: ProjectItem }>(`/api/cp/projects/${projectId}`),
-  createProject: (input: { name: string; description?: string; rpmLimit?: number }) =>
+  createProject: (input: {
+    name: string;
+    description?: string;
+    projectType?: string;
+    websiteUrl?: string | null;
+    rpmLimit?: number;
+    monthlyRequestLimit?: number | null;
+  }) =>
     requestJson<{ project: ProjectItem }>('/api/cp/projects', {
       method: 'POST',
       body: JSON.stringify(input),
     }),
   updateProject: (
     projectId: string,
-    input: { name?: string; description?: string; status?: 'active' | 'archived'; rpmLimit?: number },
+    input: {
+      name?: string;
+      description?: string;
+      projectType?: string;
+      websiteUrl?: string | null;
+      status?: 'active' | 'archived';
+      rpmLimit?: number;
+      monthlyRequestLimit?: number | null;
+    },
   ) =>
     requestJson<{ project: ProjectItem }>(`/api/cp/projects/${projectId}`, {
       method: 'PATCH',

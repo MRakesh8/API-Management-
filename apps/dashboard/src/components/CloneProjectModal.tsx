@@ -45,57 +45,57 @@ export function CloneProjectModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#F8F9FA]/80 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="clone-project-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+      <div className="w-full max-w-md rounded-2xl border border-[#DADCE0] bg-white p-6 shadow-2xl">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F0FE] text-[#1A73E8]">
               <Copy className="h-5 w-5" />
             </div>
             <div>
-              <h2 id="clone-project-title" className="text-lg font-semibold text-white">
+              <h2 id="clone-project-title" className="text-lg font-semibold text-slate-900">
                 Clone Project
               </h2>
-              <p className="text-xs text-slate-400">Duplicate settings and pool configurations</p>
+              <p className="text-xs text-slate-600">Duplicate settings and pool configurations</p>
             </div>
           </div>
           <button
             onClick={onClose}
             disabled={loading}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-50"
+            className="rounded-lg p-1.5 text-slate-600 hover:bg-[#F8F9FA] hover:text-[#1A73E8] disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/40 p-4 text-xs text-slate-300 space-y-2">
-          <div className="flex items-center gap-2 font-medium text-cyan-300">
+        <div className="mt-4 rounded-xl border border-[#DADCE0] bg-[#F8F9FA]/40 p-4 text-xs text-slate-700 space-y-2">
+          <div className="flex items-center gap-2 font-medium text-[#1A73E8]">
             <Sparkles className="h-3.5 w-3.5" />
             What is cloned:
           </div>
-          <ul className="list-disc list-inside space-y-1 text-slate-400">
+          <ul className="list-disc list-inside space-y-1 text-slate-600">
             <li>API Groups and routing priorities</li>
             <li>Failover thresholds and circuit breaker settings</li>
             <li>Project RPM limits and description</li>
           </ul>
-          <p className="text-amber-300/90 text-[11px] pt-1">
+          <p className="text-[#E37400]/90 text-[11px] pt-1">
             * For security, upstream provider secrets and existing API keys are not duplicated.
           </p>
         </div>
 
         {error && (
-          <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+          <div className="mt-4 rounded-xl border border-[#FAD2CF] bg-[#FCE8E6] p-3 text-xs text-[#D93025]">
             {error}
           </div>
         )}
 
         <form onSubmit={handleClone} className="mt-5 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-300" htmlFor="cloned-name">
+            <label className="block text-xs font-medium text-slate-700" htmlFor="cloned-name">
               New Project Name
             </label>
             <input
@@ -108,7 +108,7 @@ export function CloneProjectModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Production Staging"
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#1A73E8] focus:ring-1 focus:ring-[#1A73E8] focus:outline-none shadow-2xs"
             />
           </div>
 
@@ -117,7 +117,7 @@ export function CloneProjectModal({
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 disabled:opacity-50"
+              className="rounded-xl border border-[#DADCE0] px-4 py-2 text-xs font-medium text-slate-700 hover:bg-[#F8F9FA] disabled:opacity-50"
             >
               Cancel
             </button>

@@ -35,36 +35,30 @@ export function LoginPage() {
 
   return (
     <div className="relative min-h-[75vh] flex items-center justify-center py-12 px-4">
-      {/* Background ambient lighting */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[400px] w-[500px] -translate-x-1/2 -translate-y-1/2 bg-cyan-500/10 blur-[100px]"
-      />
-
-      <div className="w-full max-w-md rounded-2xl border border-white/[0.1] bg-[#18201b] p-8 shadow-2xl backdrop-blur-xl">
-        <div className="flex items-center gap-2.5 mb-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500/20 to-indigo-600/30 border border-cyan-500/30 text-cyan-400 shadow-[0_0_15px_rgba(91, 110, 88,0.2)]">
-            <Cpu className="h-5 w-5" />
+      <div className="w-full max-w-md rounded-2xl border border-[#DADCE0] bg-white p-8 shadow-sm">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E8F0FE] text-[#1A73E8]">
+            <Cpu className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-white">Sign in to NOVA</h1>
-            <p className="text-[11px] font-mono text-cyan-300">Intelligent AI API Hub</p>
+            <h1 className="font-display text-xl font-bold tracking-tight text-[#202124]">Sign in to NOVA</h1>
+            <p className="text-xs font-medium text-[#5F6368]">Intelligent AI API Hub</p>
           </div>
         </div>
 
-        <p className="text-xs leading-relaxed text-slate-400">
+        <p className="text-xs leading-relaxed text-[#5F6368]">
           Authenticate to manage your AI Gateway projects, issue scoped NOVA Project Keys, and securely store
           provider credentials in the encrypted vault.
         </p>
 
         {oauthError && (
-          <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+          <div className="mt-4 rounded-xl border border-[#FAD2CF] bg-[#FCE8E6] p-3 text-xs text-[#D93025]">
             Google sign-in was canceled or could not be completed. Please try again.
           </div>
         )}
 
         {errorMsg && (
-          <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+          <div className="mt-4 rounded-xl border border-[#FAD2CF] bg-[#FCE8E6] p-3 text-xs text-[#D93025]">
             {errorMsg}
           </div>
         )}
@@ -73,7 +67,7 @@ export function LoginPage() {
           <a
             href={buildGoogleLoginStartUrl(safeReturnTo)}
             data-testid="login-page-google-btn"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-semibold text-slate-950 transition-all hover:bg-slate-100 hover:shadow-lg active:scale-[0.98]"
+            className="inline-flex w-full items-center justify-center gap-2.5 rounded-full border border-[#DADCE0] bg-white px-4 py-3 text-xs font-semibold text-[#202124] transition-colors hover:bg-[#F8F9FA] hover:border-[#AECBFA] active:scale-[0.99]"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24">
               <path
@@ -97,13 +91,13 @@ export function LoginPage() {
           </a>
 
           {import.meta.env.DEV && (
-            <div className="pt-3 border-t border-white/[0.08]">
+            <div className="pt-3 border-t border-[#E8EAED]">
               <button
                 type="button"
                 onClick={handleDevLogin}
                 disabled={signingIn}
                 data-testid="login-page-dev-btn"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-2.5 text-xs font-semibold text-cyan-400 transition hover:bg-cyan-500/20 disabled:opacity-50"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#E8F0FE] px-4 py-2.5 text-xs font-semibold text-[#1967D2] transition-colors hover:bg-[#D2E3FC] disabled:opacity-50"
               >
                 {signingIn ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -117,12 +111,12 @@ export function LoginPage() {
           )}
         </div>
 
-        <div className="mt-8 border-t border-white/[0.06] pt-4 flex items-center justify-between text-[11px] text-slate-500">
-          <span className="flex items-center gap-1">
-            <Lock className="h-3 w-3 text-emerald-400" />
-            AES-256-GCM Vault
+        <div className="mt-8 border-t border-[#E8EAED] pt-4 flex items-center justify-between text-[11px] text-[#5F6368]">
+          <span className="flex items-center gap-1.5">
+            <Lock className="h-3.5 w-3.5 text-[#1E8E3E]" />
+            Encrypted Sessions
           </span>
-          <span>Zero-Secret Storage</span>
+          <span className="font-mono">PKCE &bull; HttpOnly Cookie</span>
         </div>
       </div>
     </div>

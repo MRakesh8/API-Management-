@@ -80,42 +80,42 @@ export function AddCredentialModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="relative w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+      <div className="relative w-full max-w-lg rounded-2xl border border-[#DADCE0] bg-white p-6 shadow-2xl">
+        <div className="flex items-center justify-between pb-4 border-b border-[#DADCE0]">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400">
+            <div className="p-2 rounded-lg bg-[#E8F0FE] text-[#1967D2]">
               <KeyRound className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-white">Add Provider Credential</h3>
-              <p className="text-xs text-slate-400">
+              <h3 className="text-lg font-semibold text-slate-900">Add Provider Credential</h3>
+              <p className="text-xs text-slate-600">
                 Credentials are encrypted at rest with AES-256-GCM envelope encryption.
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1.5 text-slate-600 hover:bg-[#F8F9FA] hover:text-[#1A73E8]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {error && (
-          <div className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+          <div className="mt-4 rounded-lg border border-[#FAD2CF] bg-[#FCE8E6] p-3 text-xs text-[#D93025]">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">
-              AI Provider <span className="text-indigo-400">*</span>
+            <label className="block text-xs font-medium text-slate-700 mb-1.5">
+              AI Provider <span className="text-[#1967D2]">*</span>
             </label>
             <select
               value={selectedProviderId}
               onChange={(e) => setSelectedProviderId(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1A73E8] focus:ring-1 focus:ring-[#1A73E8] focus:outline-none shadow-2xs cursor-pointer"
             >
               {providers.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -127,22 +127,22 @@ export function AddCredentialModal({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">
-              Credential Label <span className="text-indigo-400">*</span>
+            <label className="block text-xs font-medium text-slate-700 mb-1.5">
+              Credential Label <span className="text-[#1967D2]">*</span>
             </label>
             <input
               type="text"
               placeholder="e.g. Gemini 2.5 Flash Production Key #1"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full rounded-xl border border-[#DADCE0] bg-[#F8F9FA] px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               required
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">
-              Provider API Key Secret <span className="text-indigo-400">*</span>
+            <label className="block text-xs font-medium text-slate-700 mb-1.5">
+              Provider API Key Secret <span className="text-[#1967D2]">*</span>
             </label>
             <div className="relative">
               <input
@@ -150,13 +150,13 @@ export function AddCredentialModal({
                 placeholder="Paste your provider API key..."
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 pr-10 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-xs"
+                className="w-full rounded-xl border border-[#DADCE0] bg-[#F8F9FA] px-3.5 py-2.5 pr-10 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-xs"
                 required
               />
               <button
                 type="button"
                 onClick={() => setShowKey(!showKey)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-white"
               >
                 {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -167,7 +167,7 @@ export function AddCredentialModal({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-slate-700 mb-1.5">
               Quota Scope / Account Tag <span className="text-slate-500">(Optional)</span>
             </label>
             <input
@@ -175,7 +175,7 @@ export function AddCredentialModal({
               placeholder="e.g. gcp-billing-project-a"
               value={quotaScopeTag}
               onChange={(e) => setQuotaScopeTag(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full rounded-xl border border-[#DADCE0] bg-[#F8F9FA] px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
             />
           </div>
 
@@ -185,21 +185,21 @@ export function AddCredentialModal({
                 type="checkbox"
                 checked={validateOnSave}
                 onChange={(e) => setValidateOnSave(e.target.checked)}
-                className="rounded border-slate-700 bg-slate-800 text-indigo-500 focus:ring-indigo-500"
+                className="rounded border-[#DADCE0] bg-[#F8F9FA] text-indigo-500 focus:ring-indigo-500"
               />
-              <span className="text-xs text-slate-300 flex items-center gap-1.5">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="text-xs text-slate-700 flex items-center gap-1.5">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#1E8E3E]" />
                 Validate credential and discover models before saving
               </span>
             </label>
           )}
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#DADCE0]">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-50"
+              className="rounded-xl border border-[#DADCE0] bg-[#F8F9FA] text-slate-700 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-700 hover:text-[#1A73E8] disabled:opacity-50"
             >
               Cancel
             </button>

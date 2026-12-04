@@ -10,6 +10,8 @@ export interface ProjectDto {
   slug: string;
   description: string;
   status: string;
+  projectType: string;
+  websiteUrl: string | null;
   rpmLimit: number;
   monthlyRequestLimit: number | null;
   createdAt: Date;
@@ -19,6 +21,8 @@ export interface ProjectDto {
 export interface CreateProjectInput {
   name: string;
   description?: string;
+  projectType?: string;
+  websiteUrl?: string | null;
   rpmLimit?: number;
   monthlyRequestLimit?: number | null;
 }
@@ -26,18 +30,29 @@ export interface CreateProjectInput {
 export interface UpdateProjectInput {
   name?: string;
   description?: string;
+  projectType?: string;
+  websiteUrl?: string | null;
   status?: 'active' | 'archived';
   rpmLimit?: number;
   monthlyRequestLimit?: number | null;
 }
 
 function toProjectDto(row: typeof projects.$inferSelect): ProjectDto {
+  const settings = (row.settingsJson ?? {}) as Record<string, unknown>;
   return {
     id: row.id,
     name: row.name,
     slug: row.slug,
     description: row.description,
     status: row.status,
+    projectType:
+      typeof settings.projectType === 'string' && settings.projectType.trim()
+        ? settings.projectType.trim()
+        : 'Custom',
+    websiteUrl:
+      typeof settings.websiteUrl === 'string' && settings.websiteUrl.trim()
+        ? settings.websiteUrl.trim()
+        : null,
     rpmLimit: row.rpmLimit,
     monthlyRequestLimit: row.monthlyRequestLimit,
     createdAt: row.createdAt,
@@ -97,6 +112,11 @@ export async function createProjectForOwner(
 ): Promise<ProjectDto> {
   return withTenantTx(db, actorUserId, async (tx) => {
     const slug = buildSlug(input.name);
+    const settingsJson: Record<string, unknown> = {
+      projectType: input.projectType?.trim() || 'Custom',
+      ...(input.websiteUrl && input.websiteUrl.trim() ? { websiteUrl: input.websiteUrl.trim() } : {}),
+    };
+
     const inserted = await tx
       .insert(projects)
       .values({
@@ -107,6 +127,7 @@ export async function createProjectForOwner(
         status: 'active',
         rpmLimit: input.rpmLimit ?? 60,
         monthlyRequestLimit: input.monthlyRequestLimit ?? null,
+        settingsJson,
       })
       .returning();
 
@@ -121,7 +142,7 @@ export async function createProjectForOwner(
       action: 'project.created',
       resourceType: 'project',
       resourceId: row.id,
-      metadataJson: { name: row.name, slug: row.slug },
+      metadataJson: { name: row.name, slug: row.slug, projectType: settingsJson.projectType },
     });
 
     return toProjectDto(row);
@@ -136,8 +157,34 @@ export async function updateProjectForOwner(
 ): Promise<ProjectDto | null> {
   assertValidUuid(projectId, 'projectId');
   return withTenantTx(db, actorUserId, async (tx) => {
+    const currentRows = await tx
+      .select()
+      .from(projects)
+      .where(and(eq(projects.id, projectId), eq(projects.ownerUserId, actorUserId)))
+      .limit(1);
+
+    const currentRow = currentRows[0];
+    if (!currentRow) {
+      return null;
+    }
+
+    const currentSettings = ((currentRow.settingsJson ?? {}) as Record<string, unknown>);
+    const updatedSettings: Record<string, unknown> = { ...currentSettings };
+
+    if (input.projectType !== undefined) {
+      updatedSettings.projectType = input.projectType.trim() || 'Custom';
+    }
+    if (input.websiteUrl !== undefined) {
+      if (input.websiteUrl && input.websiteUrl.trim()) {
+        updatedSettings.websiteUrl = input.websiteUrl.trim();
+      } else {
+        delete updatedSettings.websiteUrl;
+      }
+    }
+
     const patch: Partial<typeof projects.$inferInsert> = {
       updatedAt: new Date(),
+      settingsJson: updatedSettings,
     };
     if (input.name !== undefined) patch.name = input.name.trim();
     if (input.description !== undefined) patch.description = input.description.trim();
@@ -164,7 +211,7 @@ export async function updateProjectForOwner(
       action: input.status === 'archived' ? 'project.archived' : 'project.updated',
       resourceType: 'project',
       resourceId: row.id,
-      metadataJson: { status: row.status, rpmLimit: row.rpmLimit },
+      metadataJson: { name: row.name, status: row.status, projectType: updatedSettings.projectType },
     });
 
     return toProjectDto(row);
@@ -257,6 +304,7 @@ export async function cloneProjectForOwner(
         status: 'active',
         rpmLimit: source.rpmLimit,
         monthlyRequestLimit: source.monthlyRequestLimit,
+        settingsJson: source.settingsJson ?? {},
       })
       .returning();
 

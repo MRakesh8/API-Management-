@@ -46,6 +46,15 @@ const createProjectBodySchema = z
   .object({
     name: z.string().trim().min(2).max(80),
     description: z.string().trim().max(500).optional(),
+    projectType: z.string().trim().max(50).optional(),
+    websiteUrl: z
+      .string()
+      .trim()
+      .url('Website URL must be a valid URL.')
+      .max(255)
+      .nullable()
+      .optional()
+      .or(z.literal('')),
     rpmLimit: z.number().int().min(1).max(100_000).optional(),
     monthlyRequestLimit: z.number().int().min(1).max(100_000_000).nullable().optional(),
   })
@@ -55,6 +64,15 @@ const updateProjectBodySchema = z
   .object({
     name: z.string().trim().min(2).max(80).optional(),
     description: z.string().trim().max(500).optional(),
+    projectType: z.string().trim().max(50).optional(),
+    websiteUrl: z
+      .string()
+      .trim()
+      .url('Website URL must be a valid URL.')
+      .max(255)
+      .nullable()
+      .optional()
+      .or(z.literal('')),
     status: z.enum(['active', 'archived']).optional(),
     rpmLimit: z.number().int().min(1).max(100_000).optional(),
     monthlyRequestLimit: z.number().int().min(1).max(100_000_000).nullable().optional(),

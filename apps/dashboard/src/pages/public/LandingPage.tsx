@@ -20,14 +20,9 @@ export function LandingPage() {
   const { requireAuthOrNavigate } = useAuth();
   const navigate = useNavigate();
 
-  // Code Tab state
   const [activeCodeTab, setActiveCodeTab] = useState<'typescript' | 'python' | 'curl'>('typescript');
   const [copiedCode, setCopiedCode] = useState(false);
-
-  // Interactive Routing Simulator State
   const [simulatedScenario, setSimulatedScenario] = useState<'normal' | 'openai_429' | 'provider_outage'>('normal');
-
-  // FAQ Accordion State
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
 
   const handleCreateProject = () => {
@@ -114,35 +109,26 @@ print(response.choices[0].message.content)`,
   ];
 
   return (
-    <div className="space-y-28 py-4 sm:py-8">
+    <div className="space-y-20 py-4 sm:py-10">
       {/* Hero Section */}
       <section className="relative">
-        {/* Subtle grid background texture */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-20 left-1/2 -z-10 h-[600px] w-full max-w-6xl -translate-x-1/2 bg-grid-subtle opacity-60 [mask-image:radial-gradient(ellipse_at_center,black_40%,transparent_80%)]"
-        />
-
         <div className="mx-auto max-w-4xl text-center space-y-6">
-          {/* Status Pill Badge */}
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#18201b]/90 px-3.5 py-1 text-xs text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
+          {/* Google-style Status Chip */}
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#DADCE0] bg-white px-4 py-1.5 text-xs shadow-2xs">
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#34A853]" />
             </span>
-            <span className="font-mono text-slate-200">NOVA Gateway v2.4</span>
-            <span className="text-slate-600">&bull;</span>
-            <span className="text-cyan-400 font-medium">Multi-Provider Intelligent Routing</span>
+            <span className="font-mono font-medium text-[#3C4043]">NOVA Gateway v2.4</span>
+            <span className="text-[#DADCE0]">|</span>
+            <span className="font-medium text-[#1A73E8]">Multi-Provider Intelligent Routing</span>
           </div>
 
-          <h1 className="text-4xl font-extrabold tracking-tight text-[#E9EAD4] sm:text-6xl sm:leading-[1.12]">
-            The Resilient AI Gateway for{' '}
-            <span className="bg-gradient-to-r from-[#E9EAD4] via-[#C7C8B7] to-[#8A9A83] bg-clip-text text-transparent">
-              Production Workloads
-            </span>
+          <h1 className="font-display text-4xl font-bold tracking-tight text-[#202124] sm:text-6xl sm:leading-[1.1]">
+            The resilient AI gateway for{' '}
+            <span className="text-[#1A73E8]">production workloads</span>
           </h1>
 
-          <p className="mx-auto max-w-2xl text-base leading-relaxed text-slate-400 sm:text-lg">
+          <p className="mx-auto max-w-2xl text-base leading-relaxed text-[#5F6368] sm:text-lg">
             Pool OpenAI, Gemini, and Groq credentials into fault-tolerant routing pools. Eliminate
             single-key rate limit outages with automated health telemetry and instant failover.
           </p>
@@ -152,24 +138,24 @@ print(response.choices[0].message.content)`,
               type="button"
               onClick={handleCreateProject}
               data-testid="hero-create-project-btn"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#5B6E58] px-5 py-3 text-sm font-semibold text-[#E9EAD4] shadow-[0_0_20px_rgba(91,110,88,0.35)] border border-[#8A9A83]/30 transition-all hover:bg-[#6b8268] hover:shadow-[0_0_25px_rgba(91,110,88,0.5)] active:scale-[0.98]"
+              className="inline-flex items-center gap-2 rounded-full bg-[#1A73E8] px-6 py-3 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#1765CC] active:scale-[0.99]"
             >
-              Get Started with a Project
+              Get started with a project
               <ArrowRight className="h-4 w-4" />
             </button>
 
             <Link
               to="/explore"
               data-testid="hero-explore-btn"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/[0.1] bg-slate-900/80 px-5 py-3 text-sm font-semibold text-white transition hover:border-white/[0.2] hover:bg-slate-800/80"
+              className="inline-flex items-center gap-2 rounded-full border border-[#DADCE0] bg-white px-6 py-3 text-sm font-medium text-[#1A73E8] transition-colors hover:bg-[#F8F9FA] hover:border-[#AECBFA]"
             >
-              <Compass className="h-4 w-4 text-cyan-400" />
+              <Compass className="h-4 w-4" />
               Live Gateway Dashboard
             </Link>
 
             <Link
               to="/docs"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-transparent px-4 py-3 text-sm font-medium text-slate-400 transition hover:text-white"
+              className="inline-flex items-center gap-1 rounded-full px-4 py-3 text-sm font-medium text-[#5F6368] transition-colors hover:bg-[#F1F3F4] hover:text-[#202124]"
             >
               Documentation
               <ChevronRight className="h-4 w-4" />
@@ -178,68 +164,49 @@ print(response.choices[0].message.content)`,
         </div>
 
         {/* Live Interactive Developer Preview Window */}
-        <div className="mt-12 mx-auto max-w-5xl rounded-2xl border border-white/[0.1] bg-[#18201b] shadow-2xl overflow-hidden backdrop-blur-xl">
+        <div className="mt-12 mx-auto max-w-5xl rounded-2xl border border-[#DADCE0] bg-white shadow-sm overflow-hidden">
           {/* Window Chrome Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-white/[0.08] bg-[#161d19] px-4 py-2.5 gap-2">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#3C4043] bg-[#202124] px-4 py-3 gap-2">
+            <div className="flex items-center gap-2.5">
               <div className="flex gap-1.5">
-                <span className="h-3 w-3 rounded-full bg-rose-500/80" />
-                <span className="h-3 w-3 rounded-full bg-amber-500/80" />
-                <span className="h-3 w-3 rounded-full bg-emerald-500/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#EA4335]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#FBBC04]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#34A853]" />
               </div>
-              <span className="ml-2 font-mono text-[11px] text-slate-400">
+              <span className="ml-2 font-mono text-[11px] text-[#9AA0A6]">
                 gateway.nova-ai.io &bull; SSE Stream Active
               </span>
             </div>
 
             {/* Language Switcher Tabs */}
             <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1 rounded-lg bg-black/40 p-0.5 border border-white/[0.06]">
-                <button
-                  type="button"
-                  onClick={() => setActiveCodeTab('typescript')}
-                  className={`rounded px-2.5 py-1 text-xs font-mono transition ${
-                    activeCodeTab === 'typescript'
-                      ? 'bg-cyan-500/20 text-cyan-300 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  TypeScript
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveCodeTab('python')}
-                  className={`rounded px-2.5 py-1 text-xs font-mono transition ${
-                    activeCodeTab === 'python'
-                      ? 'bg-cyan-500/20 text-cyan-300 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  Python
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveCodeTab('curl')}
-                  className={`rounded px-2.5 py-1 text-xs font-mono transition ${
-                    activeCodeTab === 'curl'
-                      ? 'bg-cyan-500/20 text-cyan-300 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  cURL
-                </button>
+              <div className="flex items-center gap-1 rounded-lg bg-[#303134] p-0.5 border border-[#3C4043]">
+                {(['typescript', 'python', 'curl'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setActiveCodeTab(tab)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-mono transition-colors ${
+                      activeCodeTab === tab
+                        ? 'bg-[#1A73E8] text-white font-medium'
+                        : 'text-[#BDC1C6] hover:text-white'
+                    }`}
+                  >
+                    {tab === 'typescript' ? 'TypeScript' : tab === 'python' ? 'Python' : 'cURL'}
+                  </button>
+                ))}
               </div>
 
               <button
                 type="button"
                 onClick={handleCopyCode}
-                className="inline-flex items-center gap-1 rounded-md border border-white/[0.08] bg-slate-900/60 px-2 py-1 text-xs text-slate-400 hover:text-white transition"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#3C4043] bg-[#303134] px-2.5 py-1 text-xs text-[#E8EAED] hover:bg-[#3C4043] transition-colors"
                 title="Copy snippet"
               >
                 {copiedCode ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
-                    <span className="text-emerald-400">Copied</span>
+                    <Check className="h-3.5 w-3.5 text-[#81C995]" />
+                    <span className="text-[#81C995]">Copied</span>
                   </>
                 ) : (
                   <>
@@ -252,53 +219,53 @@ print(response.choices[0].message.content)`,
           </div>
 
           {/* Code Body & Simulated Live Telemetry */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#DADCE0]">
             {/* Code editor pane */}
-            <div className="lg:col-span-8 p-5 bg-[#121815]">
-              <pre className="font-mono text-xs leading-relaxed text-slate-300 overflow-x-auto selection:bg-cyan-500/30">
+            <div className="lg:col-span-8 p-5 bg-[#202124]">
+              <pre className="font-mono text-xs leading-relaxed text-[#E8EAED] overflow-x-auto selection:bg-[#1A73E8]/40">
                 <code>{codeSnippets[activeCodeTab]}</code>
               </pre>
             </div>
 
             {/* Live Gateway Telemetry Panel */}
-            <div className="lg:col-span-4 p-5 bg-[#18201b] space-y-4">
-              <div className="flex items-center justify-between text-xs font-medium text-slate-400">
-                <span className="flex items-center gap-1.5 text-cyan-400 font-semibold">
-                  <Activity className="h-3.5 w-3.5" /> Live Gateway Route
+            <div className="lg:col-span-4 p-5 bg-white space-y-4">
+              <div className="flex items-center justify-between text-xs font-medium">
+                <span className="flex items-center gap-1.5 text-[#1A73E8] font-semibold">
+                  <Activity className="h-4 w-4" /> Live Gateway Route
                 </span>
-                <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-400 border border-emerald-500/20 font-mono">
+                <span className="rounded-full bg-[#E6F4EA] px-2.5 py-0.5 text-[11px] text-[#1E8E3E] font-mono font-medium">
                   HTTP 200
                 </span>
               </div>
 
-              <div className="space-y-2.5 text-xs">
-                <div className="rounded-xl border border-white/[0.08] bg-slate-900/50 p-3 space-y-1.5">
+              <div className="space-y-3 text-xs">
+                <div className="rounded-xl border border-[#E8EAED] bg-[#F8F9FA] p-3.5 space-y-2">
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400">Selected Provider</span>
-                    <span className="font-semibold text-white">Google Gemini Pro</span>
+                    <span className="text-[#5F6368]">Selected Provider</span>
+                    <span className="font-semibold text-[#202124]">Google Gemini Pro</span>
                   </div>
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400">Failover Engine</span>
-                    <span className="text-emerald-400 font-mono">Healthy (Rank #1)</span>
+                    <span className="text-[#5F6368]">Failover Engine</span>
+                    <span className="text-[#1E8E3E] font-mono font-medium">Healthy (Rank #1)</span>
                   </div>
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400">Circuit Breaker</span>
-                    <span className="text-slate-300 font-mono">Closed &bull; 0 Fails</span>
+                    <span className="text-[#5F6368]">Circuit Breaker</span>
+                    <span className="text-[#3C4043] font-mono">Closed &bull; 0 Fails</span>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-white/[0.08] bg-slate-900/50 p-3 space-y-1.5">
+                <div className="rounded-xl border border-[#E8EAED] bg-[#F8F9FA] p-3.5 space-y-2">
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400">TTFT Latency</span>
-                    <span className="text-cyan-300 font-mono font-medium">184 ms</span>
+                    <span className="text-[#5F6368]">TTFT Latency</span>
+                    <span className="text-[#1A73E8] font-mono font-medium">184 ms</span>
                   </div>
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400">Gateway Overhead</span>
-                    <span className="text-emerald-400 font-mono font-medium">&lt; 0.8 ms</span>
+                    <span className="text-[#5F6368]">Gateway Overhead</span>
+                    <span className="text-[#1E8E3E] font-mono font-medium">&lt; 0.8 ms</span>
                   </div>
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400">Envelope Decryption</span>
-                    <span className="text-indigo-300 font-mono font-medium">AES-256-GCM</span>
+                    <span className="text-[#5F6368]">Envelope Decryption</span>
+                    <span className="text-[#3C4043] font-mono font-medium">AES-256-GCM</span>
                   </div>
                 </div>
               </div>
@@ -306,9 +273,9 @@ print(response.choices[0].message.content)`,
               <div className="pt-1">
                 <Link
                   to="/playground"
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 py-2 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/20 transition"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E8F0FE] py-2.5 text-xs font-semibold text-[#1967D2] hover:bg-[#D2E3FC] transition-colors"
                 >
-                  <Play className="h-3 w-3" /> Test in Interactive Playground
+                  <Play className="h-3.5 w-3.5" /> Test in Interactive Playground
                 </Link>
               </div>
             </div>
@@ -317,31 +284,31 @@ print(response.choices[0].message.content)`,
       </section>
 
       {/* Interactive Failover Simulator Showcase */}
-      <section className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-6 sm:p-8 space-y-6">
+      <section className="rounded-2xl border border-[#DADCE0] bg-white p-6 sm:p-8 space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold uppercase tracking-wider text-cyan-400">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#1A73E8]">
               <Zap className="h-3.5 w-3.5" />
-              Live Interactive Architecture Simulation
+              Live Architecture Simulation
             </div>
-            <h2 className="mt-1 text-2xl font-bold text-white tracking-tight">
-              Watch Automated Failover Prevent Outages in Real Time
+            <h2 className="mt-1 font-display text-2xl font-bold text-[#202124] tracking-tight">
+              Watch automated failover prevent outages in real time
             </h2>
-            <p className="mt-1 text-xs text-slate-400 max-w-xl">
-              Toggle upstream scenarios below to see how NOVA's Redis circuit breaker and weighted router
+            <p className="mt-1 text-xs text-[#5F6368] max-w-xl">
+              Toggle upstream scenarios below to see how NOVA&apos;s Redis circuit breaker and weighted router
               reroute traffic with zero client disruption.
             </p>
           </div>
 
-          {/* Scenario Trigger Buttons */}
+          {/* Scenario Trigger Pills */}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setSimulatedScenario('normal')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                 simulatedScenario === 'normal'
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold'
-                  : 'bg-slate-900/60 text-slate-400 border border-white/[0.08] hover:text-white'
+                  ? 'bg-[#E6F4EA] text-[#1E8E3E] border border-[#CEEAD6] font-semibold'
+                  : 'bg-[#F1F3F4] text-[#3C4043] border border-transparent hover:bg-[#E8EAED]'
               }`}
             >
               1. Normal Routing
@@ -349,109 +316,106 @@ print(response.choices[0].message.content)`,
             <button
               type="button"
               onClick={() => setSimulatedScenario('openai_429')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                 simulatedScenario === 'openai_429'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 font-semibold'
-                  : 'bg-slate-900/60 text-slate-400 border border-white/[0.08] hover:text-white'
+                  ? 'bg-[#FEF7E0] text-[#B06000] border border-[#FEEFC3] font-semibold'
+                  : 'bg-[#F1F3F4] text-[#3C4043] border border-transparent hover:bg-[#E8EAED]'
               }`}
             >
-              2. Simulate OpenAI 429 Limit
+              2. Simulate OpenAI 429
             </button>
             <button
               type="button"
               onClick={() => setSimulatedScenario('provider_outage')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                 simulatedScenario === 'provider_outage'
-                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 font-semibold'
-                  : 'bg-slate-900/60 text-slate-400 border border-white/[0.08] hover:text-white'
+                  ? 'bg-[#FCE8E6] text-[#D93025] border border-[#FAD2CF] font-semibold'
+                  : 'bg-[#F1F3F4] text-[#3C4043] border border-transparent hover:bg-[#E8EAED]'
               }`}
             >
-              3. Simulate Multiple Outages
+              3. Multiple Outages
             </button>
           </div>
         </div>
 
         {/* Visual Flow Pipeline */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-2">
-          {/* Step 1: Inbound Client Request */}
-          <div className="rounded-xl border border-white/[0.08] bg-[#161d19] p-4 space-y-2">
-            <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
+          <div className="rounded-xl border border-[#DADCE0] bg-[#F8F9FA] p-4 space-y-2">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-[#5F6368]">
               Inbound Stream
             </div>
-            <div className="text-sm font-semibold text-white flex items-center gap-1.5">
-              <Terminal className="h-4 w-4 text-cyan-400" />
+            <div className="text-sm font-semibold text-[#202124] flex items-center gap-1.5">
+              <Terminal className="h-4 w-4 text-[#1A73E8]" />
               Client SDK
             </div>
-            <div className="text-xs font-mono text-cyan-300">
+            <div className="text-xs font-mono text-[#1A73E8]">
               POST /v1/chat/completions
             </div>
-            <p className="text-[11px] text-slate-400">
-              Single key: <code className="text-slate-300 font-mono">nova_pk_live_...</code>
+            <p className="text-[11px] text-[#5F6368]">
+              Single key:{' '}
+              <code className="text-[#1967D2] bg-[#E8F0FE] px-1.5 py-0.5 rounded font-mono font-medium">
+                nova_pk_live_...
+              </code>
             </p>
           </div>
 
-          {/* Step 2: Gateway Health Scorer */}
-          <div className="rounded-xl border border-white/[0.08] bg-[#161d19] p-4 space-y-2">
-            <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
+          <div className="rounded-xl border border-[#DADCE0] bg-[#F8F9FA] p-4 space-y-2">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-[#5F6368]">
               Router &amp; Circuit
             </div>
-            <div className="text-sm font-semibold text-white flex items-center gap-1.5">
-              <Zap className="h-4 w-4 text-indigo-400" />
+            <div className="text-sm font-semibold text-[#202124] flex items-center gap-1.5">
+              <Zap className="h-4 w-4 text-[#1A73E8]" />
               NOVA Decision
             </div>
-            <div className="text-xs font-mono text-emerald-400">
+            <div className="text-xs font-mono text-[#1E8E3E] font-semibold">
               Atomic Lua Check (&lt; 0.8ms)
             </div>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-[#5F6368]">
               {simulatedScenario === 'normal' && 'OpenAI selected (Healthy, 98.4 score)'}
               {simulatedScenario === 'openai_429' && 'OpenAI isolated. Instant failover to Gemini Pro.'}
               {simulatedScenario === 'provider_outage' && 'OpenAI & Gemini quarantined. Routed to Groq.'}
             </p>
           </div>
 
-          {/* Step 3: Upstream Provider Target */}
           <div
-            className={`rounded-xl border p-4 space-y-2 transition-all ${
+            className={`rounded-xl border p-4 space-y-2 transition-colors ${
               simulatedScenario === 'normal'
-                ? 'border-emerald-500/40 bg-emerald-950/20'
+                ? 'border-[#CEEAD6] bg-[#E6F4EA]'
                 : simulatedScenario === 'openai_429'
-                ? 'border-cyan-500/40 bg-cyan-950/20'
-                : 'border-amber-500/40 bg-amber-950/20'
+                ? 'border-[#D2E3FC] bg-[#E8F0FE]'
+                : 'border-[#FEEFC3] bg-[#FEF7E0]'
             }`}
           >
-            <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-[#5F6368]">
               Active Upstream
             </div>
-            <div className="text-sm font-semibold text-white flex items-center justify-between">
+            <div className="text-sm font-semibold text-[#202124] flex items-center justify-between">
               <span>
                 {simulatedScenario === 'normal' && 'OpenAI (Primary)'}
                 {simulatedScenario === 'openai_429' && 'Google Gemini Pro (Failover #1)'}
                 {simulatedScenario === 'provider_outage' && 'Groq Llama-3.3 (Failover #2)'}
               </span>
-              <span className="relative flex h-2 w-2">
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-              </span>
+              <span className="inline-flex h-2 w-2 rounded-full bg-[#34A853]" />
             </div>
-            <div className="text-xs font-mono text-slate-300">
+            <div className="text-xs font-mono text-[#3C4043] font-medium">
               {simulatedScenario === 'normal' && 'Status: 200 OK • Latency: 168ms'}
               {simulatedScenario === 'openai_429' && 'Status: 200 OK • Failover latency: 1.2ms'}
               {simulatedScenario === 'provider_outage' && 'Status: 200 OK • Latency: 92ms'}
             </div>
           </div>
 
-          {/* Step 4: Outcome to Client */}
-          <div className="rounded-xl border border-emerald-500/30 bg-[#161d19] p-4 space-y-2">
-            <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
+          <div className="rounded-xl border border-[#CEEAD6] bg-[#E6F4EA] p-4 space-y-2">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-[#1E8E3E]">
               User Experience
             </div>
-            <div className="text-sm font-semibold text-emerald-400 flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4" />
+            <div className="text-sm font-semibold text-[#137333] flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-[#1E8E3E]" />
               Zero Downtime
             </div>
-            <div className="text-xs font-mono text-slate-300">
+            <div className="text-xs font-mono text-[#1E8E3E] font-semibold">
               Streaming Intact
             </div>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-[#3C4043]">
               Client never received a 429 or 503 error code.
             </p>
           </div>
@@ -460,34 +424,34 @@ print(response.choices[0].message.content)`,
 
       {/* Production Infrastructure Metrics */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
-          <div className="text-2xl font-bold text-white tracking-tight sm:text-3xl">&lt; 0.8 ms</div>
-          <div className="mt-1 text-xs font-medium text-cyan-400">Gateway Latency Overhead</div>
-          <p className="mt-2 text-xs text-slate-400">
+        <div className="rounded-2xl border border-[#DADCE0] bg-white p-5">
+          <div className="font-display text-2xl font-bold text-[#202124] tracking-tight sm:text-3xl">&lt; 0.8 ms</div>
+          <div className="mt-1 text-xs font-semibold text-[#1A73E8]">Gateway Latency Overhead</div>
+          <p className="mt-2 text-xs text-[#5F6368]">
             Redis Lua atomic selection runs in sub-millisecond memory time.
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
-          <div className="text-2xl font-bold text-white tracking-tight sm:text-3xl">100%</div>
-          <div className="mt-1 text-xs font-medium text-emerald-400">Zero-Secret Exposure</div>
-          <p className="mt-2 text-xs text-slate-400">
+        <div className="rounded-2xl border border-[#DADCE0] bg-white p-5">
+          <div className="font-display text-2xl font-bold text-[#202124] tracking-tight sm:text-3xl">100%</div>
+          <div className="mt-1 text-xs font-semibold text-[#1E8E3E]">Zero-Secret Exposure</div>
+          <p className="mt-2 text-xs text-[#5F6368]">
             Encrypted DEKs with strict export sanitization and no secret logging.
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
-          <div className="text-2xl font-bold text-white tracking-tight sm:text-3xl">99.995%</div>
-          <div className="mt-1 text-xs font-medium text-indigo-400">Reliability Target</div>
-          <p className="mt-2 text-xs text-slate-400">
+        <div className="rounded-2xl border border-[#DADCE0] bg-white p-5">
+          <div className="font-display text-2xl font-bold text-[#202124] tracking-tight sm:text-3xl">99.995%</div>
+          <div className="mt-1 text-xs font-semibold text-[#1A73E8]">Reliability Target</div>
+          <p className="mt-2 text-xs text-[#5F6368]">
             Automatic failover across multiple API groups when upstream rates cap.
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#18201b] p-5">
-          <div className="text-2xl font-bold text-white tracking-tight sm:text-3xl">Dual Wire</div>
-          <div className="mt-1 text-xs font-medium text-amber-400">Native API Standards</div>
-          <p className="mt-2 text-xs text-slate-400">
+        <div className="rounded-2xl border border-[#DADCE0] bg-white p-5">
+          <div className="font-display text-2xl font-bold text-[#202124] tracking-tight sm:text-3xl">Dual Wire</div>
+          <div className="mt-1 text-xs font-semibold text-[#E37400]">Native API Standards</div>
+          <p className="mt-2 text-xs text-[#5F6368]">
             OpenAI chat completions &amp; Gemini native generateContent protocols.
           </p>
         </div>
@@ -496,63 +460,63 @@ print(response.choices[0].message.content)`,
       {/* Supported Upstream Providers Matrix */}
       <section className="space-y-6">
         <div>
-          <h2 className="text-2xl font-bold text-white tracking-tight sm:text-3xl">
-            Supported AI Model Providers
+          <h2 className="font-display text-2xl font-bold text-[#202124] tracking-tight sm:text-3xl">
+            Supported AI model providers
           </h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-[#5F6368]">
             Connect any number of upstream credentials per provider. NOVA unifies them into fault-tolerant pools.
           </p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-white/[0.08] bg-[#18201b] p-4 space-y-3">
+          <div className="rounded-2xl border border-[#DADCE0] bg-white p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-white">OpenAI</span>
-              <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-400 font-mono">
+              <span className="font-semibold text-[#202124]">OpenAI</span>
+              <span className="rounded-full bg-[#E6F4EA] px-2.5 py-0.5 text-[11px] text-[#1E8E3E] font-mono font-medium">
                 Healthy &bull; 99.8%
               </span>
             </div>
-            <p className="text-xs text-slate-400">gpt-4o, gpt-4o-mini, o1, o3-mini</p>
-            <div className="text-[11px] font-mono text-slate-500">
+            <p className="text-xs text-[#5F6368]">gpt-4o, gpt-4o-mini, o1, o3-mini</p>
+            <div className="text-[11px] font-mono text-[#80868B]">
               Protocol: OpenAI Chat Completions
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/[0.08] bg-[#18201b] p-4 space-y-3">
+          <div className="rounded-2xl border border-[#DADCE0] bg-white p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-white">Google Gemini</span>
-              <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-400 font-mono">
+              <span className="font-semibold text-[#202124]">Google Gemini</span>
+              <span className="rounded-full bg-[#E6F4EA] px-2.5 py-0.5 text-[11px] text-[#1E8E3E] font-mono font-medium">
                 Healthy &bull; 99.9%
               </span>
             </div>
-            <p className="text-xs text-slate-400">gemini-1.5-pro, gemini-1.5-flash, gemini-2.0</p>
-            <div className="text-[11px] font-mono text-slate-500">
+            <p className="text-xs text-[#5F6368]">gemini-1.5-pro, gemini-1.5-flash, gemini-2.0</p>
+            <div className="text-[11px] font-mono text-[#80868B]">
               Protocol: Native REST + OpenAI Wire
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/[0.08] bg-[#18201b] p-4 space-y-3">
+          <div className="rounded-2xl border border-[#DADCE0] bg-white p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-white">Groq</span>
-              <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-400 font-mono">
+              <span className="font-semibold text-[#202124]">Groq</span>
+              <span className="rounded-full bg-[#E6F4EA] px-2.5 py-0.5 text-[11px] text-[#1E8E3E] font-mono font-medium">
                 Healthy &bull; 99.9%
               </span>
             </div>
-            <p className="text-xs text-slate-400">llama-3.3-70b-versatile, mixtral-8x7b</p>
-            <div className="text-[11px] font-mono text-slate-500">
+            <p className="text-xs text-[#5F6368]">llama-3.3-70b-versatile, mixtral-8x7b</p>
+            <div className="text-[11px] font-mono text-[#80868B]">
               Protocol: High-speed LPU Inference
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/[0.08] bg-[#18201b] p-4 space-y-3">
+          <div className="rounded-2xl border border-[#DADCE0] bg-white p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-white">Anthropic (Claude)</span>
-              <span className="rounded bg-indigo-500/10 px-1.5 py-0.5 text-[10px] text-indigo-400 font-mono">
+              <span className="font-semibold text-[#202124]">Anthropic (Claude)</span>
+              <span className="rounded-full bg-[#E8F0FE] px-2.5 py-0.5 text-[11px] text-[#1967D2] font-mono font-medium">
                 Supported
               </span>
             </div>
-            <p className="text-xs text-slate-400">claude-3-5-sonnet, claude-3-haiku</p>
-            <div className="text-[11px] font-mono text-slate-500">
+            <p className="text-xs text-[#5F6368]">claude-3-5-sonnet, claude-3-haiku</p>
+            <div className="text-[11px] font-mono text-[#80868B]">
               Protocol: Unified Gateway Proxy
             </div>
           </div>
@@ -562,62 +526,62 @@ print(response.choices[0].message.content)`,
       {/* Feature Comparison Matrix */}
       <section className="space-y-6">
         <div>
-          <h2 className="text-2xl font-bold text-white tracking-tight sm:text-3xl">
-            Why Top Engineering Teams Choose NOVA
+          <h2 className="font-display text-2xl font-bold text-[#202124] tracking-tight sm:text-3xl">
+            Why engineering teams choose NOVA
           </h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-[#5F6368]">
             A purpose-built AI Gateway vs standard direct API calls or generic HTTP proxies.
           </p>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#18201b]">
+        <div className="overflow-x-auto rounded-2xl border border-[#DADCE0] bg-white">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-white/[0.08] bg-[#161d19] text-slate-400 uppercase font-mono text-[11px]">
-                <th className="py-3 px-4">Capability</th>
-                <th className="py-3 px-4 text-cyan-400 font-bold">NOVA AI API HUB</th>
-                <th className="py-3 px-4 text-slate-400">Direct Provider API</th>
-                <th className="py-3 px-4 text-slate-400">Generic API Proxy</th>
+              <tr className="border-b border-[#DADCE0] bg-[#F8F9FA] text-[#5F6368] uppercase font-mono text-[11px]">
+                <th className="py-3.5 px-5">Capability</th>
+                <th className="py-3.5 px-5 text-[#1A73E8] font-bold">NOVA AI API HUB</th>
+                <th className="py-3.5 px-5">Direct Provider API</th>
+                <th className="py-3.5 px-5">Generic API Proxy</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.06] text-slate-300">
+            <tbody className="divide-y divide-[#E8EAED] text-[#3C4043]">
               <tr>
-                <td className="py-3 px-4 font-medium text-white">Automated Rate Limit (429) Failover</td>
-                <td className="py-3 px-4 text-emerald-400 font-semibold flex items-center gap-1.5">
+                <td className="py-3.5 px-5 font-medium text-[#202124]">Automated Rate Limit (429) Failover</td>
+                <td className="py-3.5 px-5 text-[#1E8E3E] font-semibold flex items-center gap-1.5">
                   <Check className="h-4 w-4" /> &lt; 2ms Instant
                 </td>
-                <td className="py-3 px-4 text-rose-400 font-mono">Throws 429 Error</td>
-                <td className="py-3 px-4 text-slate-500 font-mono">Manual Scripts</td>
+                <td className="py-3.5 px-5 text-[#D93025] font-mono">Throws 429 Error</td>
+                <td className="py-3.5 px-5 text-[#5F6368] font-mono">Manual Scripts</td>
               </tr>
               <tr>
-                <td className="py-3 px-4 font-medium text-white">Zero-Leakage Envelope Encryption</td>
-                <td className="py-3 px-4 text-emerald-400 font-semibold flex items-center gap-1.5">
+                <td className="py-3.5 px-5 font-medium text-[#202124]">Zero-Leakage Envelope Encryption</td>
+                <td className="py-3.5 px-5 text-[#1E8E3E] font-semibold flex items-center gap-1.5">
                   <Check className="h-4 w-4" /> AES-256-GCM + DEK/KEK
                 </td>
-                <td className="py-3 px-4 text-amber-400 font-mono">Plaintext in App Code</td>
-                <td className="py-3 px-4 text-slate-500 font-mono">Config Variables</td>
+                <td className="py-3.5 px-5 text-[#E37400] font-mono">Plaintext in App Code</td>
+                <td className="py-3.5 px-5 text-[#5F6368] font-mono">Config Variables</td>
               </tr>
               <tr>
-                <td className="py-3 px-4 font-medium text-white">Streaming (SSE) Latency Overhead</td>
-                <td className="py-3 px-4 text-emerald-400 font-semibold font-mono">&lt; 0.8 ms</td>
-                <td className="py-3 px-4 text-slate-400 font-mono">0 ms (Direct)</td>
-                <td className="py-3 px-4 text-slate-500 font-mono">15 - 50 ms</td>
+                <td className="py-3.5 px-5 font-medium text-[#202124]">Streaming (SSE) Latency Overhead</td>
+                <td className="py-3.5 px-5 text-[#1E8E3E] font-semibold font-mono">&lt; 0.8 ms</td>
+                <td className="py-3.5 px-5 text-[#5F6368] font-mono">0 ms (Direct)</td>
+                <td className="py-3.5 px-5 text-[#5F6368] font-mono">15 - 50 ms</td>
               </tr>
               <tr>
-                <td className="py-3 px-4 font-medium text-white">Zero-Secret Project Export &amp; Clone</td>
-                <td className="py-3 px-4 text-emerald-400 font-semibold flex items-center gap-1.5">
+                <td className="py-3.5 px-5 font-medium text-[#202124]">Zero-Secret Project Export &amp; Clone</td>
+                <td className="py-3.5 px-5 text-[#1E8E3E] font-semibold flex items-center gap-1.5">
                   <Check className="h-4 w-4" /> JSON &amp; CSV 1-Click
                 </td>
-                <td className="py-3 px-4 text-slate-500 font-mono">None</td>
-                <td className="py-3 px-4 text-slate-500 font-mono">Exposes Raw Keys</td>
+                <td className="py-3.5 px-5 text-[#5F6368] font-mono">None</td>
+                <td className="py-3.5 px-5 text-[#5F6368] font-mono">Exposes Raw Keys</td>
               </tr>
               <tr>
-                <td className="py-3 px-4 font-medium text-white">Multi-Key Credential Pools</td>
-                <td className="py-3 px-4 text-emerald-400 font-semibold flex items-center gap-1.5">
+                <td className="py-3.5 px-5 font-medium text-[#202124]">Multi-Key Credential Pools</td>
+                <td className="py-3.5 px-5 text-[#1E8E3E] font-semibold flex items-center gap-1.5">
                   <Check className="h-4 w-4" /> Dynamic Priority &amp; Weights
                 </td>
-                <td className="py-3 px-4 text-rose-400 font-mono">Single Key Bottleneck</td>
-                <td className="py-3 px-4 text-slate-500 font-mono">Basic Round-Robin</td>
+                <td className="py-3.5 px-5 text-[#D93025] font-mono">Single Key Bottleneck</td>
+                <td className="py-3.5 px-5 text-[#5F6368] font-mono">Basic Round-Robin</td>
               </tr>
             </tbody>
           </table>
@@ -627,10 +591,10 @@ print(response.choices[0].message.content)`,
       {/* Frequently Asked Questions Accordion */}
       <section className="space-y-6">
         <div>
-          <h2 className="text-2xl font-bold text-white tracking-tight sm:text-3xl">
-            Frequently Asked Questions
+          <h2 className="font-display text-2xl font-bold text-[#202124] tracking-tight sm:text-3xl">
+            Frequently asked questions
           </h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-[#5F6368]">
             Everything you need to know about integrating and scaling with NOVA AI API HUB.
           </p>
         </div>
@@ -641,22 +605,22 @@ print(response.choices[0].message.content)`,
             return (
               <div
                 key={faq.q}
-                className="rounded-xl border border-white/[0.08] bg-[#18201b] overflow-hidden transition"
+                className="rounded-2xl border border-[#DADCE0] bg-white overflow-hidden transition-colors"
               >
                 <button
                   type="button"
                   onClick={() => setExpandedFaq(isOpen ? null : idx)}
-                  className="flex w-full items-center justify-between p-4 text-left text-sm font-semibold text-white hover:text-cyan-300 transition"
+                  className="flex w-full items-center justify-between p-5 text-left text-sm font-semibold text-[#202124] hover:bg-[#F8F9FA] transition-colors"
                 >
                   <span>{faq.q}</span>
                   <ChevronDown
-                    className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
-                      isOpen ? 'rotate-180 text-cyan-400' : ''
+                    className={`h-4 w-4 text-[#5F6368] transition-transform duration-200 ${
+                      isOpen ? 'rotate-180 text-[#1A73E8]' : ''
                     }`}
                   />
                 </button>
                 {isOpen && (
-                  <div className="border-t border-white/[0.06] bg-[#161d19] p-4 text-xs leading-relaxed text-slate-300">
+                  <div className="border-t border-[#E8EAED] bg-[#F8F9FA] px-5 py-4 text-xs leading-relaxed text-[#3C4043]">
                     {faq.a}
                   </div>
                 )}
@@ -667,16 +631,16 @@ print(response.choices[0].message.content)`,
       </section>
 
       {/* Final Launch Ready Call to Action */}
-      <section className="rounded-3xl border border-cyan-500/30 bg-gradient-to-r from-[#18201b] via-slate-900 to-[#1e2721] p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-6 shadow-[0_0_40px_rgba(91, 110, 88,0.15)]">
+      <section className="rounded-3xl border border-[#D2E3FC] bg-[#E8F0FE] p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="space-y-2 max-w-xl">
-          <div className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-cyan-400">
-            <Sparkles className="h-3.5 w-3.5" />
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1967D2]">
+            <Sparkles className="h-4 w-4" />
             Instant Production Deployment
           </div>
-          <h3 className="text-xl font-bold text-white sm:text-2xl tracking-tight">
+          <h3 className="font-display text-xl font-bold text-[#202124] sm:text-2xl tracking-tight">
             Ready to deploy your high-reliability gateway?
           </h3>
-          <p className="text-xs text-slate-400 leading-relaxed">
+          <p className="text-xs text-[#3C4043] leading-relaxed">
             Create a project, connect your first provider key into the encrypted vault, and issue a NOVA Project
             Key in under two minutes.
           </p>
@@ -686,7 +650,7 @@ print(response.choices[0].message.content)`,
           <button
             type="button"
             onClick={handleCreateProject}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#5B6E58] px-5 py-3 text-sm font-semibold text-[#E9EAD4] shadow-[0_0_20px_rgba(91,110,88,0.35)] border border-[#8A9A83]/30 transition-all hover:bg-[#6b8268] hover:shadow-[0_0_25px_rgba(91,110,88,0.5)] active:scale-[0.98]"
+            className="inline-flex items-center gap-2 rounded-full bg-[#1A73E8] px-6 py-3 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#1765CC] active:scale-[0.99]"
           >
             Create First Project
             <ArrowRight className="h-4 w-4" />

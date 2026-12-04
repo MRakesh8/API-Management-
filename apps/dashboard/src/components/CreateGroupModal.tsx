@@ -63,50 +63,50 @@ export function CreateGroupModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="relative w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+      <div className="relative w-full max-w-lg rounded-2xl border border-[#DADCE0] bg-white p-6 shadow-2xl">
+        <div className="flex items-center justify-between pb-4 border-b border-[#DADCE0]">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400">
+            <div className="p-2 rounded-lg bg-[#E8F0FE] text-[#1967D2]">
               <Layers className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-white">Create API Group</h3>
-              <p className="text-xs text-slate-400">
+              <h3 className="text-lg font-semibold text-slate-900">Create API Group</h3>
+              <p className="text-xs text-slate-600">
                 Configure a pool of credentials for intelligent failover and load balancing.
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1.5 text-slate-600 hover:bg-[#F8F9FA] hover:text-[#1A73E8]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {error && (
-          <div className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+          <div className="mt-4 rounded-lg border border-[#FAD2CF] bg-[#FCE8E6] p-3 text-xs text-[#D93025]">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">
-              Group Name <span className="text-indigo-400">*</span>
+            <label className="block text-xs font-medium text-slate-700 mb-1.5">
+              Group Name <span className="text-[#1967D2]">*</span>
             </label>
             <input
               type="text"
               placeholder="e.g. Primary Production Pool"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full rounded-xl border border-[#DADCE0] bg-[#F8F9FA] px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               required
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-slate-700 mb-1.5">
               Description <span className="text-slate-500">(Optional)</span>
             </label>
             <textarea
@@ -114,13 +114,13 @@ export function CreateGroupModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
-              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 resize-none"
+              className="w-full rounded-xl border border-[#DADCE0] bg-[#F8F9FA] px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 resize-none"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+              <label className="block text-xs font-medium text-slate-700 mb-1.5">
                 Priority Tier (1-100)
               </label>
               <input
@@ -129,13 +129,13 @@ export function CreateGroupModal({
                 max={100}
                 value={priorityTier}
                 onChange={(e) => setPriorityTier(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#1A73E8] focus:ring-1 focus:ring-[#1A73E8] focus:outline-none shadow-2xs"
               />
               <span className="text-[11px] text-slate-500">Tier 1 is highest priority</span>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+              <label className="block text-xs font-medium text-slate-700 mb-1.5">
                 Base Weight (1-1000)
               </label>
               <input
@@ -144,15 +144,15 @@ export function CreateGroupModal({
                 max={1000}
                 value={weight}
                 onChange={(e) => setWeight(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#1A73E8] focus:ring-1 focus:ring-[#1A73E8] focus:outline-none shadow-2xs"
               />
               <span className="text-[11px] text-slate-500">Traffic distribution factor</span>
             </div>
           </div>
 
-          <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-800/40 p-3.5">
+          <div className="space-y-3 rounded-xl border border-[#DADCE0] bg-[#F8F9FA]/40 p-3.5">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+              <label className="block text-xs font-medium text-slate-700 mb-1.5">
                 Routing Strategy
               </label>
               <select
@@ -162,7 +162,7 @@ export function CreateGroupModal({
                     e.target.value as 'health_priority' | 'weighted' | 'latency_optimized',
                   )
                 }
-                className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-[#1A73E8] focus:outline-none shadow-2xs"
               >
                 <option value="health_priority">Health Priority (Healthy &gt; Unknown &gt; Degraded)</option>
                 <option value="weighted">Weighted Round-Robin (Distribute by weights)</option>
@@ -171,22 +171,22 @@ export function CreateGroupModal({
             </div>
 
             <div className="grid grid-cols-2 gap-3 pt-1">
-              <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={failoverEnabled}
                   onChange={(e) => setFailoverEnabled(e.target.checked)}
-                  className="rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
+                  className="rounded border-[#DADCE0] bg-[#F8F9FA] text-indigo-600 focus:ring-indigo-500"
                 />
                 <span>Enable Safe Failover</span>
               </label>
 
-              <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={circuitBreakerEnabled}
                   onChange={(e) => setCircuitBreakerEnabled(e.target.checked)}
-                  className="rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
+                  className="rounded border-[#DADCE0] bg-[#F8F9FA] text-indigo-600 focus:ring-indigo-500"
                 />
                 <span>Circuit Breaker</span>
               </label>
@@ -194,7 +194,7 @@ export function CreateGroupModal({
 
             {failoverEnabled && (
               <div>
-                <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                <label className="block text-[11px] font-medium text-slate-600 mb-1">
                   Max Failover Retries: {maxFailoverAttempts}
                 </label>
                 <input
@@ -209,12 +209,12 @@ export function CreateGroupModal({
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#DADCE0]">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-50"
+              className="rounded-xl border border-[#DADCE0] bg-[#F8F9FA] text-slate-700 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-700 hover:text-[#1A73E8] disabled:opacity-50"
             >
               Cancel
             </button>
