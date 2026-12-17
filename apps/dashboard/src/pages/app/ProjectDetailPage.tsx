@@ -2141,6 +2141,7 @@ for chunk in stream:
             onClose={() => setIsAddCredentialOpen(false)}
             projectId={projectId}
             onCreated={loadData}
+            existingCredentials={credentials}
           />
           <RotateCredentialModal
             isOpen={Boolean(selectedCredentialForRotate)}
