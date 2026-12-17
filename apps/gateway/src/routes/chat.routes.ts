@@ -6,7 +6,12 @@ import { getProviderAdapter, ProviderError, type StandardChatRequest } from '@no
 import type { NovaRedisCache } from '@nova/redis';
 import type { GatewayConfig } from '../config.js';
 import { withDecryptedCredential } from '../pipeline/credentialDecryptor.js';
-import { selectAutoProviderPool, selectCandidatePool, type CandidateCredential } from '../pipeline/credentialSelector.js';
+import {
+  AUTO_FALLBACK_MODELS,
+  selectAutoProviderPool,
+  selectCandidatePool,
+  type CandidateCredential,
+} from '../pipeline/credentialSelector.js';
 import { GatewayError } from '../pipeline/errors.js';
 import { resolveModel } from '../pipeline/modelResolver.js';
 import { safeRecordGatewayRequest } from '../pipeline/requestLogger.js';
@@ -123,128 +128,171 @@ export function createChatRoutes(deps: {
 
       const rawTopP = body.topP ?? body.top_p;
       const rawMaxTokens = body.maxTokens ?? body.max_tokens;
-      const standardReq: StandardChatRequest = {
-        model: resolvedModel,
-        messages: body.messages,
-        temperature: typeof body.temperature === 'number' ? body.temperature : undefined,
-        topP: typeof rawTopP === 'number' ? rawTopP : undefined,
-        maxTokens: typeof rawMaxTokens === 'number' ? rawMaxTokens : undefined,
-        stream: isStreaming,
-        stop: body.stop,
+      const isAutoModel = requestedModel.trim().toLowerCase() === 'auto';
+      const autoModelQueue = isAutoModel
+        ? (AUTO_FALLBACK_MODELS[providerSlug] ?? [resolvedModel])
+        : [resolvedModel];
+
+      const isModelAvailabilityError = (err: unknown): boolean => {
+        if (!err || typeof err !== 'object') return false;
+        const statusCode = (err as { statusCode?: number }).statusCode;
+        const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+        return (
+          statusCode === 404 ||
+          ((statusCode === 400 || statusCode === 403) &&
+            (msg.includes('no longer available') ||
+              msg.includes('not found') ||
+              msg.includes('deprecated') ||
+              msg.includes('not supported')))
+        );
       };
 
-      const execution = await executeWithFailover({
-        candidates,
-        cache: deps.cache,
-        logger: deps.logger,
-        abortSignal: abortController.signal,
-        onFailover: (fromCandidate, toCandidate, err, attempt) => {
-          if (hasStreamedChunks) {
+      const runWithModel = async (targetModel: string) => {
+        const standardReq: StandardChatRequest = {
+          model: targetModel,
+          messages: body.messages!,
+          temperature: typeof body.temperature === 'number' ? body.temperature : undefined,
+          topP: typeof rawTopP === 'number' ? rawTopP : undefined,
+          maxTokens: typeof rawMaxTokens === 'number' ? rawMaxTokens : undefined,
+          stream: isStreaming,
+          stop: body.stop,
+        };
+
+        return executeWithFailover({
+          candidates,
+          cache: deps.cache,
+          logger: deps.logger,
+          abortSignal: abortController.signal,
+          onFailover: (fromCandidate, toCandidate, err, attempt) => {
+            if (hasStreamedChunks) {
+              throw err;
+            }
+            if (!attemptedCredentialIds.includes(fromCandidate.credentialId)) {
+              attemptedCredentialIds.push(fromCandidate.credentialId);
+            }
+            failoverReasonLogged = err instanceof Error ? err.message : String(err);
+            retryCountLogged = attempt + 1;
+            if (err instanceof Error && err.message.includes('Circuit breaker')) {
+              circuitBreakerStatusLogged = 'open';
+            }
+            deps.logger.warn(
+              {
+                attempt,
+                fromCredentialId: fromCandidate.credentialId,
+                toCredentialId: toCandidate.credentialId,
+                err: err instanceof Error ? err.message : String(err),
+              },
+              'Gateway failover triggered to next eligible candidate',
+            );
+          },
+          execute: async (candidate) => {
+            selectedGroupId = candidate.groupId;
+            selectedCredentialId = candidate.credentialId;
+            if (!attemptedCredentialIds.includes(candidate.credentialId)) {
+              attemptedCredentialIds.push(candidate.credentialId);
+            }
+
+            return await withDecryptedCredential(
+              candidate,
+              auth.projectId,
+              deps.config.kekKeyring,
+              async (plainKey) => {
+                const adapterOptions = {
+                  fetchImpl: deps.fetchImpl,
+                  signal: abortController.signal,
+                  timeoutMs: 60000,
+                };
+
+                if (!isStreaming) {
+                  return await adapter.execute({
+                    apiKey: plainKey,
+                    request: standardReq,
+                    options: adapterOptions,
+                  });
+                } else {
+                  let lastUsage: { promptTokens: number; completionTokens: number; totalTokens: number } | null = null;
+                  const stream = adapter.executeStream({
+                    apiKey: plainKey,
+                    request: standardReq,
+                    options: adapterOptions,
+                  });
+
+                  for await (const chunk of stream) {
+                    if (abortController.signal.aborted) {
+                      break;
+                    }
+
+                    if (!hasStreamedChunks) {
+                      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+                      res.setHeader('Cache-Control', 'no-cache, no-transform');
+                      res.setHeader('Connection', 'keep-alive');
+                      res.setHeader('X-Accel-Buffering', 'no');
+                      res.flushHeaders?.();
+                      hasStreamedChunks = true;
+                    }
+
+                    if (chunk.usage) {
+                      lastUsage = chunk.usage;
+                    }
+
+                    const ssePayload = {
+                      id: chunk.id,
+                      object: 'chat.completion.chunk',
+                      created: chunk.created,
+                      model: isAutoModel ? targetModel : requestedModel,
+                      choices: [
+                        {
+                          index: 0,
+                          delta: chunk.contentDelta ? { content: chunk.contentDelta } : {},
+                          finish_reason: chunk.finishReason ?? null,
+                        },
+                      ],
+                      usage: chunk.usage
+                        ? {
+                            prompt_tokens: chunk.usage.promptTokens,
+                            completion_tokens: chunk.usage.completionTokens,
+                            total_tokens: chunk.usage.totalTokens,
+                          }
+                        : null,
+                    };
+
+                    res.write(`data: ${JSON.stringify(ssePayload)}\n\n`);
+                  }
+
+                  if (hasStreamedChunks) {
+                    res.write('data: [DONE]\n\n');
+                    res.end();
+                  }
+
+                  return { isStreamComplete: true, lastUsage };
+                }
+              },
+            );
+          },
+        });
+      };
+
+      let execution: Awaited<ReturnType<typeof runWithModel>> | undefined;
+      let lastAutoErr: unknown = null;
+      for (const candidateModel of autoModelQueue) {
+        resolvedModel = candidateModel;
+        try {
+          execution = await runWithModel(candidateModel);
+          break;
+        } catch (err) {
+          lastAutoErr = err;
+          if (!isAutoModel || hasStreamedChunks || !isModelAvailabilityError(err)) {
             throw err;
           }
-          if (!attemptedCredentialIds.includes(fromCandidate.credentialId)) {
-            attemptedCredentialIds.push(fromCandidate.credentialId);
-          }
-          failoverReasonLogged = err instanceof Error ? err.message : String(err);
-          retryCountLogged = attempt + 1;
-          if (err instanceof Error && err.message.includes('Circuit breaker')) {
-            circuitBreakerStatusLogged = 'open';
-          }
           deps.logger.warn(
-            {
-              attempt,
-              fromCredentialId: fromCandidate.credentialId,
-              toCredentialId: toCandidate.credentialId,
-              err: err instanceof Error ? err.message : String(err),
-            },
-            'Gateway failover triggered to next eligible candidate',
+            { providerSlug, rejectedModel: candidateModel, err: err instanceof Error ? err.message : String(err) },
+            'Auto-routed model unavailable for credential; falling back to next candidate model',
           );
-        },
-        execute: async (candidate) => {
-          selectedGroupId = candidate.groupId;
-          selectedCredentialId = candidate.credentialId;
-          if (!attemptedCredentialIds.includes(candidate.credentialId)) {
-            attemptedCredentialIds.push(candidate.credentialId);
-          }
-
-          return await withDecryptedCredential(
-            candidate,
-            auth.projectId,
-            deps.config.kekKeyring,
-            async (plainKey) => {
-              const adapterOptions = {
-                fetchImpl: deps.fetchImpl,
-                signal: abortController.signal,
-                timeoutMs: 60000,
-              };
-
-              if (!isStreaming) {
-                return await adapter.execute({
-                  apiKey: plainKey,
-                  request: standardReq,
-                  options: adapterOptions,
-                });
-              } else {
-                let lastUsage: { promptTokens: number; completionTokens: number; totalTokens: number } | null = null;
-                const stream = adapter.executeStream({
-                  apiKey: plainKey,
-                  request: standardReq,
-                  options: adapterOptions,
-                });
-
-                for await (const chunk of stream) {
-                  if (abortController.signal.aborted) {
-                    break;
-                  }
-
-                  if (!hasStreamedChunks) {
-                    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-                    res.setHeader('Cache-Control', 'no-cache, no-transform');
-                    res.setHeader('Connection', 'keep-alive');
-                    res.setHeader('X-Accel-Buffering', 'no');
-                    res.flushHeaders?.();
-                    hasStreamedChunks = true;
-                  }
-
-                  if (chunk.usage) {
-                    lastUsage = chunk.usage;
-                  }
-
-                  const ssePayload = {
-                    id: chunk.id,
-                    object: 'chat.completion.chunk',
-                    created: chunk.created,
-                    model: requestedModel.trim().toLowerCase() === 'auto' ? resolvedModel : requestedModel,
-                    choices: [
-                      {
-                        index: 0,
-                        delta: chunk.contentDelta ? { content: chunk.contentDelta } : {},
-                        finish_reason: chunk.finishReason ?? null,
-                      },
-                    ],
-                    usage: chunk.usage
-                      ? {
-                          prompt_tokens: chunk.usage.promptTokens,
-                          completion_tokens: chunk.usage.completionTokens,
-                          total_tokens: chunk.usage.totalTokens,
-                        }
-                      : null,
-                  };
-
-                  res.write(`data: ${JSON.stringify(ssePayload)}\n\n`);
-                }
-
-                if (hasStreamedChunks) {
-                  res.write('data: [DONE]\n\n');
-                  res.end();
-                }
-
-                return { isStreamComplete: true, lastUsage };
-              }
-            },
-          );
-        },
-      });
+        }
+      }
+      if (!execution) {
+        throw lastAutoErr ?? new GatewayError(502, 'UPSTREAM_ERROR', 'No available model succeeded.');
+      }
 
       const durationMs = Date.now() - startTime;
       selectedGroupId = execution.selectedCandidate.groupId;

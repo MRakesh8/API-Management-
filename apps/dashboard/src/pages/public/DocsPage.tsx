@@ -150,7 +150,7 @@ print(response.choices[0].message.content)`}
 
             <h3 className="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-600">Standard Generation</h3>
             <pre className="overflow-x-auto rounded-xl border border-[#DADCE0] bg-[#161520] p-4 text-xs font-mono text-slate-200">
-{`curl -X POST "${gatewayOrigin}/v1beta/models/gemini-2.5-flash:generateContent" \\
+{`curl -X POST "${gatewayOrigin}/v1beta/models/gemini-3.5-flash-lite:generateContent" \\
   -H "x-goog-api-key: nova_pk_live_YOUR_PROJECT_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{

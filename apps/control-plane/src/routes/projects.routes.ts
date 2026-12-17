@@ -420,11 +420,10 @@ export function createProjectRoutes(deps: {
       );
 
       const catalogModels = [
-        { id: 'gpt-4o', name: 'GPT-4o (Omni)', providerSlug: 'openai', recommended: true },
-        { id: 'gpt-4o-mini', name: 'GPT-4o Mini', providerSlug: 'openai', recommended: true },
-        { id: 'gemini-1.5-flash', name: 'Gemini 1.5 Flash', providerSlug: 'gemini', recommended: true },
-        { id: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro', providerSlug: 'gemini', recommended: false },
+        { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite', providerSlug: 'gemini', recommended: true },
         { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', providerSlug: 'gemini', recommended: false },
+        { id: 'gpt-4o-mini', name: 'GPT-4o Mini', providerSlug: 'openai', recommended: true },
+        { id: 'gpt-4o', name: 'GPT-4o (Omni)', providerSlug: 'openai', recommended: true },
         {
           id: 'llama-3.3-70b-versatile',
           name: 'Llama 3.3 70B Versatile',
@@ -445,10 +444,48 @@ export function createProjectRoutes(deps: {
         },
       ];
 
-      const models = catalogModels.map((m) => ({
-        ...m,
-        hasCredential: activeProviderSlugs.has(m.providerSlug),
-      }));
+      const seenIds = new Set<string>();
+      const discoveredEntries: Array<{
+        id: string;
+        name: string;
+        providerSlug: string;
+        recommended: boolean;
+        hasCredential: boolean;
+      }> = [];
+
+      for (const cred of creds) {
+        if (cred.status !== 'active') continue;
+        const rawDiscovered = Array.isArray(cred.discoveredModels) ? cred.discoveredModels : [];
+        for (const item of rawDiscovered) {
+          if (!item || typeof item !== 'object') continue;
+          const dm = item as {
+            modelId?: unknown;
+            displayName?: unknown;
+            supportsGenerateContent?: unknown;
+          };
+          if (dm.supportsGenerateContent === false) continue;
+          if (typeof dm.modelId !== 'string' || !dm.modelId || seenIds.has(dm.modelId)) continue;
+          const displayName =
+            typeof dm.displayName === 'string' && dm.displayName ? dm.displayName : dm.modelId;
+          seenIds.add(dm.modelId);
+          discoveredEntries.push({
+            id: dm.modelId,
+            name: displayName,
+            providerSlug: cred.providerSlug,
+            recommended: dm.modelId.includes('flash') || dm.modelId.includes('mini'),
+            hasCredential: true,
+          });
+        }
+      }
+
+      const fallbackEntries = catalogModels
+        .filter((m) => !seenIds.has(m.id))
+        .map((m) => ({
+          ...m,
+          hasCredential: activeProviderSlugs.has(m.providerSlug),
+        }));
+
+      const models = [...discoveredEntries, ...fallbackEntries];
 
       res.json({ models });
     } catch (err) {

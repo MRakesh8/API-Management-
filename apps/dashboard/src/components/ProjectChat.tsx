@@ -271,10 +271,24 @@ export function ProjectChat({ projectId, projectName, credentials = [], preselec
             className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-[#1A73E8] focus:ring-1 focus:ring-[#1A73E8] focus:outline-none shadow-2xs cursor-pointer"
           >
             <option value="auto">auto (Gateway Auto-Resolve)</option>
+            {credentials
+              .filter((c) => c.status === 'active')
+              .flatMap((c) =>
+                (c.discoveredModels ?? [])
+                  .filter((m) => m.supportsGenerateContent !== false)
+                  .slice(0, 6)
+                  .map((m) => m.modelId),
+              )
+              .filter((id, idx, arr) => arr.indexOf(id) === idx)
+              .map((modelId) => (
+                <option key={modelId} value={modelId}>
+                  {modelId}
+                </option>
+              ))}
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
             <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-            <option value="gemini-1.5-pro">gemini-1.5-pro</option>
-            <option value="gpt-4o">gpt-4o</option>
             <option value="gpt-4o-mini">gpt-4o-mini</option>
+            <option value="gpt-4o">gpt-4o</option>
             <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile</option>
           </select>
 

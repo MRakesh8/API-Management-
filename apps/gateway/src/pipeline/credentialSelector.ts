@@ -140,8 +140,14 @@ export async function selectCandidatePool(
   return applyWeightedRouting(candidates);
 }
 
+export const AUTO_FALLBACK_MODELS: Record<string, string[]> = {
+  gemini: ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'],
+  openai: ['gpt-4o-mini', 'gpt-4o'],
+  groq: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'],
+};
+
 const AUTO_DEFAULT_MODELS: Record<string, string> = {
-  gemini: 'gemini-2.5-flash',
+  gemini: 'gemini-3.5-flash-lite',
   openai: 'gpt-4o-mini',
   groq: 'llama-3.3-70b-versatile',
 };
