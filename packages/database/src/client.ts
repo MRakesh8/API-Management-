@@ -11,6 +11,7 @@ export type NovaTx = any;
 
 export interface RawSqlRunner {
   execSql(sqlText: string): Promise<void>;
+  execInTransaction?(fn: (execSql: (sqlText: string) => Promise<void>) => Promise<void>): Promise<void>;
 }
 
 export interface DatabaseConnection {
@@ -25,7 +26,12 @@ export function createPgDatabase(connectionString: string): DatabaseConnection {
     connectionString,
     max: 20,
     idleTimeoutMillis: 30_000,
-    connectionTimeoutMillis: 5_000,
+    connectionTimeoutMillis: 15_000,
+  });
+
+  // Prevent unhandled 'error' events from crashing the process when Neon autosuspend closes idle connections.
+  pool.on('error', () => {
+    // Next checkout or ping() will transparently open a new connection.
   });
 
   const db = drizzlePg(pool, { schema });
@@ -35,6 +41,21 @@ export function createPgDatabase(connectionString: string): DatabaseConnection {
     rawRunner: {
       async execSql(sqlText: string) {
         await pool.query(sqlText);
+      },
+      async execInTransaction(fn) {
+        const client = await pool.connect();
+        try {
+          await client.query('BEGIN');
+          await fn(async (sqlText: string) => {
+            await client.query(sqlText);
+          });
+          await client.query('COMMIT');
+        } catch (err) {
+          await client.query('ROLLBACK').catch(() => undefined);
+          throw err;
+        } finally {
+          client.release();
+        }
       },
     },
     async ping() {

@@ -20,7 +20,8 @@ const KNOWN_INSECURE_SECRETS = new Set([
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-    CONTROL_PLANE_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    PORT: z.coerce.number().int().min(1).max(65535).optional(),
+    CONTROL_PLANE_PORT: z.coerce.number().int().min(1).max(65535).optional(),
     CONTROL_PLANE_DATABASE_URL: z.string().min(1).optional(),
     DATABASE_URL: z.string().min(1).optional(),
     REDIS_URL: z.string().min(1),
@@ -147,7 +148,7 @@ export function loadControlPlaneConfig(env: NodeJS.ProcessEnv = process.env): Co
 
   return {
     nodeEnv: parsed.NODE_ENV,
-    port: parsed.CONTROL_PLANE_PORT,
+    port: parsed.CONTROL_PLANE_PORT ?? parsed.PORT ?? 4000,
     databaseUrl,
     redisUrl: parsed.REDIS_URL,
     appOrigin: parsed.APP_ORIGIN,

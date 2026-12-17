@@ -8,7 +8,19 @@ export {
   type RawSqlRunner,
 } from './client.js';
 export { loadWorkspaceEnv } from './env.js';
-export { DEFAULT_MIGRATIONS_DIR, runMigrations } from './migrator.js';
+export {
+  DEFAULT_MIGRATIONS_DIR,
+  EXPECTED_CORE_TABLES,
+  EXPECTED_RUNTIME_ROLES,
+  getMigrationStatus,
+  redactConnectionUrl,
+  runMigrations,
+  validateDatabaseUrl,
+  verifySchemaAndRoles,
+  type MigrationStatus,
+  type SchemaVerificationSummary,
+  type ValidatedDatabaseUrl,
+} from './migrator.js';
 export {
   listAuditLogsForActor,
   listAuditLogsForProject,

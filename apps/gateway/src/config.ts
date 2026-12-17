@@ -7,7 +7,8 @@ export const DEV_DEFAULT_MASTER_KEK =
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-    GATEWAY_PORT: z.coerce.number().int().min(1).max(65535).default(4100),
+    PORT: z.coerce.number().int().min(1).max(65535).optional(),
+    GATEWAY_PORT: z.coerce.number().int().min(1).max(65535).optional(),
     GATEWAY_DATABASE_URL: z.string().min(1).optional(),
     DATABASE_URL: z.string().min(1).optional(),
     REDIS_URL: z.string().min(1),
@@ -62,7 +63,7 @@ export function loadGatewayConfig(env: NodeJS.ProcessEnv = process.env): Gateway
 
   return {
     nodeEnv: parsed.NODE_ENV,
-    port: parsed.GATEWAY_PORT,
+    port: parsed.GATEWAY_PORT ?? parsed.PORT ?? 4100,
     databaseUrl: parsed.GATEWAY_DATABASE_URL ?? parsed.DATABASE_URL!,
     redisUrl: parsed.REDIS_URL,
     apiKeyPepper: parsed.API_KEY_PEPPER,

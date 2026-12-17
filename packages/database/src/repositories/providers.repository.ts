@@ -1,6 +1,6 @@
 import { asc, eq } from 'drizzle-orm';
 import type { NovaDrizzleDb } from '../client.js';
-import { assertValidUuid } from '../rls.js';
+import { assertValidUuid, withRoleTx } from '../rls.js';
 import { modelRegistry, providers, type ModelRegistryRow, type ProviderRow } from '../schema/index.js';
 
 export interface ProviderCatalogDto {
@@ -58,25 +58,29 @@ function toModelDto(row: ModelRegistryRow): ModelRegistryDto {
 }
 
 export async function listActiveProviders(db: NovaDrizzleDb): Promise<ProviderCatalogDto[]> {
-  const rows = await db
-    .select()
-    .from(providers)
-    .where(eq(providers.isActive, true))
-    .orderBy(asc(providers.displayName));
-  return rows.map(toProviderDto);
+  return withRoleTx(db, 'nova_app', async (tx) => {
+    const rows = await tx
+      .select()
+      .from(providers)
+      .where(eq(providers.isActive, true))
+      .orderBy(asc(providers.displayName));
+    return rows.map(toProviderDto);
+  });
 }
 
 export async function getProviderBySlug(
   db: NovaDrizzleDb,
   slug: string,
 ): Promise<ProviderCatalogDto | null> {
-  const rows = await db
-    .select()
-    .from(providers)
-    .where(eq(providers.slug, slug.trim().toLowerCase()))
-    .limit(1);
-  const row = rows[0];
-  return row ? toProviderDto(row) : null;
+  return withRoleTx(db, 'nova_app', async (tx) => {
+    const rows = await tx
+      .select()
+      .from(providers)
+      .where(eq(providers.slug, slug.trim().toLowerCase()))
+      .limit(1);
+    const row = rows[0];
+    return row ? toProviderDto(row) : null;
+  });
 }
 
 export async function getProviderById(
@@ -84,9 +88,11 @@ export async function getProviderById(
   id: string,
 ): Promise<ProviderCatalogDto | null> {
   assertValidUuid(id, 'providerId');
-  const rows = await db.select().from(providers).where(eq(providers.id, id)).limit(1);
-  const row = rows[0];
-  return row ? toProviderDto(row) : null;
+  return withRoleTx(db, 'nova_app', async (tx) => {
+    const rows = await tx.select().from(providers).where(eq(providers.id, id)).limit(1);
+    const row = rows[0];
+    return row ? toProviderDto(row) : null;
+  });
 }
 
 export async function listModelsForProvider(
@@ -94,18 +100,22 @@ export async function listModelsForProvider(
   providerId: string,
 ): Promise<ModelRegistryDto[]> {
   assertValidUuid(providerId, 'providerId');
-  const rows = await db
-    .select()
-    .from(modelRegistry)
-    .where(eq(modelRegistry.providerId, providerId))
-    .orderBy(asc(modelRegistry.displayName));
-  return rows.map(toModelDto);
+  return withRoleTx(db, 'nova_app', async (tx) => {
+    const rows = await tx
+      .select()
+      .from(modelRegistry)
+      .where(eq(modelRegistry.providerId, providerId))
+      .orderBy(asc(modelRegistry.displayName));
+    return rows.map(toModelDto);
+  });
 }
 
 export async function listAllCatalogModels(db: NovaDrizzleDb): Promise<ModelRegistryDto[]> {
-  const rows = await db
-    .select()
-    .from(modelRegistry)
-    .orderBy(asc(modelRegistry.displayName));
-  return rows.map(toModelDto);
+  return withRoleTx(db, 'nova_app', async (tx) => {
+    const rows = await tx
+      .select()
+      .from(modelRegistry)
+      .orderBy(asc(modelRegistry.displayName));
+    return rows.map(toModelDto);
+  });
 }

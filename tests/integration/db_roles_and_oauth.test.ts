@@ -7,6 +7,9 @@ import {
   createPgDatabase,
   createPgliteTestDatabase,
   extractRows,
+  getProviderBySlug,
+  listActiveProviders,
+  listModelsForProvider,
   projects,
   runMigrations,
   sql,
@@ -125,7 +128,7 @@ describe('Database Role Permission Matrix & OAuth Callback Hardening', () => {
     expect(priv['gw_gw_lookup']).toBe(true);
     expect(priv['gw_gw_touch']).toBe(true);
 
-    // 4. Verify search_path pinned and SECURITY DEFINER enabled on all 4 routines
+    // 4. Verify search_path pinned and SECURITY DEFINER enabled on all SECURITY DEFINER routines
     const fnMetaRes = await dbConn.db.execute(sql`
       SELECT proname, prosecdef, proconfig
       FROM pg_proc
@@ -133,14 +136,15 @@ describe('Database Role Permission Matrix & OAuth Callback Hardening', () => {
         'nova_auth_upsert_google_user',
         'nova_auth_lookup_session',
         'nova_gateway_lookup_project_key',
-        'nova_gateway_touch_project_key'
+        'nova_gateway_touch_project_key',
+        'nova_gateway_lookup_project_status'
       )
       ORDER BY proname ASC
     `);
     const fnMeta = extractRows<{ proname: string; prosecdef: boolean; proconfig: string[] | null }>(
       fnMetaRes,
     );
-    expect(fnMeta).toHaveLength(4);
+    expect(fnMeta).toHaveLength(5);
     for (const fn of fnMeta) {
       expect(fn.prosecdef).toBe(true);
       expect(fn.proconfig?.some((entry) => entry.includes('search_path'))).toBe(true);
@@ -248,6 +252,79 @@ describe('Database Role Permission Matrix & OAuth Callback Hardening', () => {
       `);
     });
     expect(extractRows(credCheck)).toEqual([]);
+
+    // 3. Verify nova_gateway_lookup_project_status privilege isolation and execution
+    const pgStatusPrivRes = await dbConn.db.execute(sql`
+      SELECT
+        has_function_privilege('public', 'nova_gateway_lookup_project_status(uuid)', 'EXECUTE') AS pub_exec,
+        has_function_privilege('nova_app', 'nova_gateway_lookup_project_status(uuid)', 'EXECUTE') AS app_exec,
+        has_function_privilege('nova_cp_runtime', 'nova_gateway_lookup_project_status(uuid)', 'EXECUTE') AS cp_exec,
+        has_function_privilege('nova_gw_runtime', 'nova_gateway_lookup_project_status(uuid)', 'EXECUTE') AS gw_exec
+    `);
+    const pgStatusPriv = extractRows<Record<string, boolean>>(pgStatusPrivRes)[0]!;
+    expect(pgStatusPriv['pub_exec']).toBe(false);
+    expect(pgStatusPriv['app_exec']).toBe(false);
+    expect(pgStatusPriv['cp_exec']).toBe(false);
+    expect(pgStatusPriv['gw_exec']).toBe(true);
+
+    const pgStatusCheck = await withRoleTx(dbConn.db, 'nova_gw_runtime', async (tx) => {
+      return tx.execute(sql`
+        SELECT * FROM nova_gateway_lookup_project_status(
+          '00000000-0000-0000-0000-000000000000'::uuid
+        )
+      `);
+    });
+    expect(extractRows(pgStatusCheck)).toEqual([]);
+
+    // Positive-path verification: seed a user + project and verify nova_gw_runtime resolves status via SECURITY DEFINER
+    const seededRes = await dbConn.db.execute(sql`
+      WITH u AS (
+        INSERT INTO users (email, display_name)
+        VALUES ('pg-status-check@example.com', 'PG Status Checker')
+        RETURNING id
+      )
+      INSERT INTO projects (owner_user_id, name, slug, rpm_limit)
+      SELECT id, 'PG Status Project', 'pg-status-project', 120 FROM u
+      RETURNING id
+    `);
+    const seededProjectId = extractRows<{ id: string }>(seededRes)[0]!.id;
+    const pgStatusFound = await withRoleTx(dbConn.db, 'nova_gw_runtime', async (tx) => {
+      return tx.execute(sql`
+        SELECT project_id, project_status, project_rpm_limit, user_status
+        FROM nova_gateway_lookup_project_status(${seededProjectId}::uuid)
+      `);
+    });
+    expect(extractRows(pgStatusFound)).toEqual([
+      {
+        project_id: seededProjectId,
+        project_status: 'active',
+        project_rpm_limit: 120,
+        user_status: 'active',
+      },
+    ]);
+
+    // 4. Verify nova_cp_runtime can read global provider catalog via withRoleTx('nova_app')
+    // while direct table queries as nova_cp_runtime still fail
+    await expect(
+      withRoleTx(dbConn.db, 'nova_cp_runtime', async (tx) => {
+        return tx.execute(sql`SELECT * FROM providers LIMIT 1`);
+      }),
+    ).rejects.toThrow();
+
+    const activeProviders = await withRoleTx(dbConn.db, 'nova_cp_runtime', async (tx) => {
+      return listActiveProviders(tx);
+    });
+    expect(activeProviders.length).toBeGreaterThanOrEqual(3);
+
+    const geminiProvider = await withRoleTx(dbConn.db, 'nova_cp_runtime', async (tx) => {
+      return getProviderBySlug(tx, 'gemini');
+    });
+    expect(geminiProvider?.slug).toBe('gemini');
+
+    const geminiModels = await withRoleTx(dbConn.db, 'nova_cp_runtime', async (tx) => {
+      return listModelsForProvider(tx, geminiProvider!.id);
+    });
+    expect(geminiModels.length).toBeGreaterThanOrEqual(1);
   });
 
   it('hardens OAuth callbacks: clears tx cookie on errors, enforces token timeout, handles access_denied, and prevents duplicate-email 500s', async () => {

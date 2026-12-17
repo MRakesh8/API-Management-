@@ -35,8 +35,7 @@ export function createRedisClient(redisUrl: string): RedisStoreClient {
     maxRetriesPerRequest: 2,
     enableReadyCheck: true,
     retryStrategy(times) {
-      if (times > 2) return null;
-      return Math.min(times * 100, 2000);
+      return Math.min(times * 250, 10_000);
     },
   });
   raw.on('error', () => {

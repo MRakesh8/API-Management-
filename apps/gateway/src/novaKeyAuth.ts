@@ -84,11 +84,8 @@ export function createNovaKeyAuthMiddleware(deps: {
           user_status: string;
         }>(
           await deps.dbConn.db.execute(sql`
-            SELECT p.id as project_id, p.status as project_status, p.rpm_limit as project_rpm_limit, u.status as user_status
-            FROM projects p
-            JOIN users u ON u.id = p.owner_user_id
-            WHERE p.id = ${pgPayload.projectId}::uuid
-            LIMIT 1
+            SELECT project_id, project_status, project_rpm_limit, user_status
+            FROM nova_gateway_lookup_project_status(${pgPayload.projectId}::uuid)
           `),
         );
         const proj = rows[0];

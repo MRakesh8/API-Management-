@@ -4,6 +4,8 @@ import {
   createPgDatabase,
   createPgliteTestDatabase,
   loadWorkspaceEnv,
+  redactConnectionUrl,
+  validateDatabaseUrl,
   type DatabaseConnection,
 } from '@nova/database';
 import { createLogger } from '@nova/observability';
@@ -20,10 +22,19 @@ async function start(): Promise<void> {
   let redis: RedisStoreClient;
 
   try {
-    const candidateDb = createPgDatabase(config.databaseUrl);
-    const roleInfo = await assertNonSuperuserDbRole(candidateDb);
-    logger.info({ dbRole: roleInfo.currentUser }, 'Gateway DB role verified (NOBYPASSRLS)');
-    dbConn = candidateDb;
+    const validatedDb = validateDatabaseUrl(config.databaseUrl, 'GATEWAY_DATABASE_URL');
+    const candidateDb = createPgDatabase(validatedDb.url);
+    try {
+      const roleInfo = await assertNonSuperuserDbRole(candidateDb);
+      logger.info(
+        { dbRole: roleInfo.currentUser, dbTarget: validatedDb.redacted },
+        'Gateway DB role verified (NOBYPASSRLS)',
+      );
+      dbConn = candidateDb;
+    } catch (dbErr) {
+      await candidateDb.close().catch(() => undefined);
+      throw dbErr;
+    }
   } catch (err) {
     if (config.nodeEnv === 'development' || process.env['USE_PGLITE'] === 'true') {
       logger.warn(
@@ -34,6 +45,13 @@ async function start(): Promise<void> {
       dbConn = await createPgliteTestDatabase(dataDir);
       logger.info('Gateway: Embedded persistent PGlite database initialized');
     } else {
+      logger.error(
+        {
+          dbTarget: redactConnectionUrl(config.databaseUrl),
+          err: err instanceof Error ? err.message : String(err),
+        },
+        'Gateway failed to initialize PostgreSQL connection on startup',
+      );
       throw err;
     }
   }
@@ -43,12 +61,13 @@ async function start(): Promise<void> {
     try {
       const pingRes = await Promise.race([
         candidateRedis.ping(),
-        new Promise<string>((_, reject) => setTimeout(() => reject(new Error('Redis ping timeout')), 800)),
+        new Promise<string>((_, reject) => setTimeout(() => reject(new Error('Redis ping timeout')), 5_000)),
       ]);
       if (pingRes !== 'PONG') throw new Error('Redis ping did not return PONG');
       redis = candidateRedis;
-    } catch {
-      throw new Error('Redis ping failed');
+    } catch (redisErr) {
+      await candidateRedis.quit().catch(() => undefined);
+      throw redisErr;
     }
   } catch (err) {
     if (config.nodeEnv === 'development') {
@@ -58,6 +77,13 @@ async function start(): Promise<void> {
       );
       redis = new InMemoryRedisClient();
     } else {
+      logger.error(
+        {
+          redisTarget: redactConnectionUrl(config.redisUrl),
+          err: err instanceof Error ? err.message : String(err),
+        },
+        'Gateway failed to initialize Redis connection on startup',
+      );
       throw err;
     }
   }
@@ -69,8 +95,8 @@ async function start(): Promise<void> {
     logger,
   });
 
-  const server = app.listen(config.port, () => {
-    logger.info({ port: config.port, env: config.nodeEnv }, 'NOVA AI Gateway listening');
+  const server = app.listen(config.port, '0.0.0.0', () => {
+    logger.info({ host: '0.0.0.0', port: config.port, env: config.nodeEnv }, 'NOVA AI Gateway listening');
   });
 
   const shutdown = async () => {

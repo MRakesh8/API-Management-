@@ -11,7 +11,9 @@ export async function safeRecordGatewayRequest(
   input: RecordGatewayRequestInput,
 ): Promise<void> {
   try {
-    await recordGatewayRequest(dbConn.db, input);
+    const normalizedInput: RecordGatewayRequestInput =
+      input.keyId === 'playground-session' ? { ...input, keyId: null } : input;
+    await recordGatewayRequest(dbConn.db, normalizedInput);
   } catch (err: unknown) {
     logger.warn(
       {

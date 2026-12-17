@@ -2,7 +2,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadWorkspaceEnv } from '@nova/database';
+import {
+  createPgliteTestDatabase,
+  getMigrationStatus,
+  loadWorkspaceEnv,
+  redactConnectionUrl,
+  runMigrations,
+  validateDatabaseUrl,
+  verifySchemaAndRoles,
+} from '@nova/database';
 import { loadControlPlaneConfig } from '../../apps/control-plane/src/config.js';
 import { loadGatewayConfig } from '../../apps/gateway/src/config.js';
 
@@ -150,6 +158,102 @@ describe('Control Plane & Gateway Configuration', () => {
       });
       expect(cfg.masterKek).toBe('a-super-secret-master-kek-for-prod-32bytes!');
       expect(cfg.credentialFingerprintSecret).toBe('a-super-secret-fingerprint-prod-32bytes!');
+    });
+  });
+
+  describe('Render PORT Fallback & Neon Database URL Validation', () => {
+    it('falls back to Render PORT when service-specific port is unset', () => {
+      const cp = loadControlPlaneConfig({
+        ...BASE_CP_ENV,
+        PORT: '10000',
+      });
+      expect(cp.port).toBe(10000);
+
+      const cpOverride = loadControlPlaneConfig({
+        ...BASE_CP_ENV,
+        PORT: '10000',
+        CONTROL_PLANE_PORT: '4000',
+      });
+      expect(cpOverride.port).toBe(4000);
+
+      const gw = loadGatewayConfig({
+        GATEWAY_DATABASE_URL: 'postgresql://nova_gw_runtime:pw@localhost:5432/nova_hub',
+        REDIS_URL: 'redis://localhost:6379',
+        API_KEY_PEPPER: 'test-api-key-pepper-at-least-32-chars!!',
+        PORT: '10001',
+      });
+      expect(gw.port).toBe(10001);
+
+      const gwOverride = loadGatewayConfig({
+        GATEWAY_DATABASE_URL: 'postgresql://nova_gw_runtime:pw@localhost:5432/nova_hub',
+        REDIS_URL: 'redis://localhost:6379',
+        API_KEY_PEPPER: 'test-api-key-pepper-at-least-32-chars!!',
+        PORT: '10001',
+        GATEWAY_PORT: '4100',
+      });
+      expect(gwOverride.port).toBe(4100);
+    });
+
+    it('validates Neon direct and pooled URLs and redacts passwords', () => {
+      const direct = validateDatabaseUrl(
+        'postgresql://neondb_owner:super_secret_pw@ep-test-123.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+        'DATABASE_MIGRATION_URL',
+      );
+      expect(direct.isPooledNeon).toBe(false);
+      expect(direct.hostname).toBe('ep-test-123.ap-southeast-1.aws.neon.tech');
+      expect(direct.database).toBe('neondb');
+      expect(direct.redacted).not.toContain('super_secret_pw');
+      expect(direct.redacted).toBe(
+        'postgresql://neondb_owner@ep-test-123.ap-southeast-1.aws.neon.tech/neondb',
+      );
+
+      const pooled = validateDatabaseUrl(
+        'postgresql://nova_cp_runtime:secret_cp@ep-test-123-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+        'CONTROL_PLANE_DATABASE_URL',
+      );
+      expect(pooled.isPooledNeon).toBe(true);
+      expect(redactConnectionUrl(pooled.url)).not.toContain('secret_cp');
+    });
+
+    it('rejects copied JS/CLI snippets and placeholders without leaking secrets', () => {
+      expect(() =>
+        validateDatabaseUrl(
+          "import { neon } from '@neondatabase/serverless'; const sql = neon(process.env.DATABASE_URL);",
+          'DATABASE_MIGRATION_URL',
+        ),
+      ).toThrow(/snippet/i);
+
+      expect(() =>
+        validateDatabaseUrl(
+          "psql 'postgresql://neondb_owner:secret123@ep-test.aws.neon.tech/neondb?sslmode=require'",
+          'DATABASE_MIGRATION_URL',
+        ),
+      ).toThrow(/snippet/i);
+
+      expect(() =>
+        validateDatabaseUrl('postgresql://user:secret123@base/neondb', 'DATABASE_MIGRATION_URL'),
+      ).toThrow(/invalid or placeholder hostname/i);
+    });
+
+    it('reports migration status idempotently and verifies core tables and runtime roles', async () => {
+      const dbConn = await createPgliteTestDatabase();
+      try {
+        const status = await getMigrationStatus(dbConn);
+        expect(status.total).toBeGreaterThanOrEqual(9);
+        expect(status.applied).toHaveLength(status.total);
+        expect(status.pending).toEqual([]);
+
+        const secondRun = await runMigrations(dbConn);
+        expect(secondRun).toEqual([]);
+
+        const verification = await verifySchemaAndRoles(dbConn);
+        expect(verification.missingTables).toEqual([]);
+        expect(verification.missingRoles).toEqual([]);
+        expect(verification.rlsEnabledTableCount).toBeGreaterThanOrEqual(11);
+        expect(verification.roles.every((r) => !r.rolsuper && !r.rolbypassrls)).toBe(true);
+      } finally {
+        await dbConn.close();
+      }
     });
   });
 });
