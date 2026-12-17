@@ -156,7 +156,7 @@ export function AddCredentialModal({
               <button
                 type="button"
                 onClick={() => setShowKey(!showKey)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-white"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-[#1A73E8]"
               >
                 {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>

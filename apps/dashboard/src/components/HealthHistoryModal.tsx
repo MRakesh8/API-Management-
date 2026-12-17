@@ -207,7 +207,7 @@ export function HealthHistoryModal({
           </p>
           <button
             onClick={onClose}
-            className="rounded-xl border border-[#DADCE0] bg-[#F8F9FA] px-4 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+            className="rounded-xl border border-[#DADCE0] bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-[#F1F3F4]"
           >
             Close
           </button>

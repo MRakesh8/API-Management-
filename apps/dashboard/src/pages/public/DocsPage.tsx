@@ -86,7 +86,7 @@ export function DocsPage() {
               <button
                 type="button"
                 onClick={() => copyText(`curl -X POST ${gatewayOrigin}/v1/chat/completions \\\n  -H "Authorization: Bearer nova_pk_live_YOUR_PROJECT_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "auto",\n    "messages": [\n      {"role": "system", "content": "You are a concise engineering assistant."},\n      {"role": "user", "content": "What is zero-leakage envelope encryption?"}\n    ],\n    "temperature": 0.7,\n    "stream": false\n  }'`, 'curl')}
-                className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-600 hover:text-white transition"
+                className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-600 hover:text-[#1A73E8] transition"
               >
                 {copiedId === 'curl' ? <Check className="h-3.5 w-3.5 text-[#1E8E3E]" /> : <Copy className="h-3.5 w-3.5" />}
                 <span>{copiedId === 'curl' ? 'Copied' : 'Copy'}</span>
@@ -112,7 +112,7 @@ export function DocsPage() {
               <button
                 type="button"
                 onClick={() => copyText(`from openai import OpenAI\n\nclient = OpenAI(\n    base_url="${gatewayOrigin}/v1",\n    api_key="nova_pk_live_YOUR_PROJECT_KEY"\n)\n\nresponse = client.chat.completions.create(\n    model="auto",\n    messages=[{"role": "user", "content": "Explain vector clock concurrency."}],\n    temperature=0.5\n)\n\nprint(response.choices[0].message.content)`, 'py')}
-                className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-600 hover:text-white transition"
+                className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-600 hover:text-[#1A73E8] transition"
               >
                 {copiedId === 'py' ? <Check className="h-3.5 w-3.5 text-[#1E8E3E]" /> : <Copy className="h-3.5 w-3.5" />}
                 <span>{copiedId === 'py' ? 'Copied' : 'Copy'}</span>
@@ -191,7 +191,7 @@ print(response.choices[0].message.content)`}
       {tab === 'auth' && (
         <div className="space-y-6">
           <div className="rounded-2xl border border-[#DADCE0] bg-[#FFFFFF] p-6 space-y-4">
-            <div className="flex items-center gap-2 text-white">
+            <div className="flex items-center gap-2 text-slate-900">
               <KeyRound className="h-5 w-5 text-[#1A73E8]" />
               <h2 className="text-base font-semibold">Dual-Plane Security &amp; Authorization</h2>
             </div>
@@ -214,7 +214,7 @@ print(response.choices[0].message.content)`}
               </div>
             </div>
 
-            <div className="flex items-start gap-2 rounded-xl border border-[#CEEAD6] bg-[#E6F4EA] p-3.5 text-xs text-emerald-200">
+            <div className="flex items-start gap-2 rounded-xl border border-[#CEEAD6] bg-[#E6F4EA] p-3.5 text-xs text-emerald-900">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E8E3E]" />
               <span>
                 <strong>Zero Credential Leakage:</strong> Decrypted provider keys are held in volatile memory only during execution, wiped immediately after use, and never logged, sent in response headers, or returned to clients.

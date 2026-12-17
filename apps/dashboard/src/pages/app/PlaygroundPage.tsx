@@ -195,7 +195,11 @@ export function PlaygroundPage() {
   const activeApiKey =
     selectedKeyId === 'manual' ? manualKey.trim() : (playgroundToken || manualKey.trim());
 
-  let displayKeyMask = 'Auto Project Session';
+  const hasSavedProjectKey = projectKeys.some((k) => k.id === selectedKeyId);
+  const hasManualKey = selectedKeyId === 'manual' && manualKey.trim().length > 0;
+  const canCopyActiveKey = hasSavedProjectKey || hasManualKey;
+
+  let displayKeyMask = 'No API key saved yet';
   if (selectedKeyId === 'manual') {
     displayKeyMask = manualKey
       ? `${manualKey.slice(0, 12)}...${manualKey.slice(-4)}`
@@ -207,12 +211,11 @@ export function PlaygroundPage() {
     const pk = projectKeys.find((k) => k.id === selectedKeyId);
     displayKeyMask = pk
       ? `${pk.name} (${pk.maskedKey})`
-      : playgroundToken
-      ? `${playgroundToken.slice(0, 15)}...`
-      : 'Project Session Key';
+      : 'No API key saved yet';
   }
 
   const handleCopyActiveKey = async () => {
+    if (!canCopyActiveKey) return;
     const toCopy = activeApiKey || displayKeyMask;
     if (toCopy) {
       await navigator.clipboard.writeText(toCopy);
@@ -528,7 +531,7 @@ else:
             <select
               value={selectedProjectId}
               onChange={(e) => handleProjectChange(e.target.value)}
-              className="rounded-xl border border-[#DADCE0] bg-white px-3 py-1.5 text-sm font-medium text-slate-200 focus:border-cyan-500 focus:outline-none"
+              className="rounded-xl border border-[#DADCE0] bg-white px-3 py-1.5 text-sm font-medium text-slate-900 focus:border-[#1A73E8] focus:outline-none shadow-2xs"
             >
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -548,7 +551,7 @@ else:
               <Sparkles className="h-4 w-4" />
             </span>
             <span>
-              <strong className="text-white">Beginner Guide:</strong> Pick a model below, type your question, and click <strong>Run Request</strong>. NOVA automatically routes to your active vault credentials.
+              <strong className="text-[#1967D2]">Beginner Guide:</strong> Pick a model below, type your question, and click <strong>Run Request</strong>. NOVA automatically routes to your active vault credentials.
             </span>
           </div>
           {selectedProjectId && (
@@ -579,7 +582,7 @@ else:
                 setIsStreaming(true);
               }}
               title="Reset parameters"
-              className="text-xs text-slate-600 hover:text-white flex items-center gap-1 transition"
+              className="text-xs text-slate-600 hover:text-[#1A73E8] flex items-center gap-1 transition"
             >
               <RotateCcw className="h-3 w-3" />
               Reset
@@ -607,7 +610,7 @@ else:
               data-testid="playground-project-select"
               value={selectedProjectId}
               onChange={(e) => handleProjectChange(e.target.value)}
-              className="w-full rounded-xl border border-[#DADCE0] bg-[#111613] px-3.5 py-2 text-xs font-medium text-slate-200 focus:border-[#1A73E8] focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-[#1A73E8] focus:ring-1 focus:ring-[#1A73E8] focus:outline-none shadow-2xs"
             >
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -644,7 +647,7 @@ else:
                 data-testid="playground-key-select"
                 value={selectedKeyId}
                 onChange={(e) => handleKeySelectionChange(e.target.value)}
-                className="w-full rounded-xl border border-[#DADCE0] bg-[#111613] px-3.5 py-2 text-xs font-medium text-slate-200 focus:border-[#1A73E8] focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-[#1A73E8] focus:ring-1 focus:ring-[#1A73E8] focus:outline-none shadow-2xs"
               >
                 {projectKeys.length > 0 && (
                   <optgroup label="NOVA Project API Keys">
@@ -666,15 +669,19 @@ else:
                   </optgroup>
                 )}
 
-                <optgroup label="Custom Key / Rewrite">
-                  <option value="auto">✨ Project Session Key (Auto)</option>
+                <optgroup label="Session / Custom Key">
+                  <option value="auto">
+                    {projectKeys.length > 0
+                      ? '✨ Project Session (Auto)'
+                      : 'No Saved API Key (Session Only)'}
+                  </option>
                   <option value="manual">✏️ Custom Key (Enter / Paste / Rewrite)</option>
                 </optgroup>
               </select>
 
               {/* Rewrite / Edit Mode */}
               {isRewritingKey || selectedKeyId === 'manual' ? (
-                <div className="rounded-xl border border-[#1A73E8]/40 bg-[#111613] p-3 space-y-2.5 shadow-lg">
+                <div className="rounded-xl border border-[#AECBFA] bg-[#F8F9FA] p-3 space-y-2.5 shadow-xs">
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="font-semibold text-slate-900 flex items-center gap-1.5">
                       <Edit3 className="h-3.5 w-3.5 text-[#1A73E8]" />
@@ -709,12 +716,12 @@ else:
                       onChange={(e) => setManualKey(e.target.value)}
                       placeholder="Paste key (nova_pk_live_... or provider key)"
                       data-testid="playground-api-key-input"
-                      className="w-full rounded-lg border border-[#DADCE0] bg-[#FFFFFF] px-3 py-2 pr-9 font-mono text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#1A73E8] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 pr-9 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1A73E8] focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowSecretKey(!showSecretKey)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-600 hover:text-white"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-600 hover:text-[#1A73E8]"
                       title={showSecretKey ? 'Hide key' : 'Show key'}
                     >
                       {showSecretKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -729,14 +736,14 @@ else:
                       <button
                         type="button"
                         onClick={() => setIsRewritingKey(false)}
-                        className="rounded-lg border border-[#DADCE0] px-2.5 py-1 text-[11px] text-slate-500 hover:bg-[#F0EBF9]"
+                        className="rounded-lg border border-[#DADCE0] bg-white px-2.5 py-1 text-[11px] text-slate-700 hover:bg-[#F1F3F4]"
                       >
                         Cancel
                       </button>
                       <button
                         type="button"
                         onClick={handleSaveRewrittenKey}
-                        className="flex items-center gap-1 rounded-lg bg-[#1A73E8] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#67529D] shadow-sm"
+                        className="flex items-center gap-1 rounded-lg bg-[#1A73E8] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#1765CC] shadow-xs"
                       >
                         <Check className="h-3 w-3" /> Save &amp; Use
                       </button>
@@ -744,34 +751,50 @@ else:
                   </div>
                 </div>
               ) : (
-                /* Authenticated Key Badge with Side Copy & Rewrite Buttons */
-                <div className="flex items-center justify-between rounded-xl border border-[#DADCE0] bg-[#111613] p-2.5 text-xs">
+                /* Active Key Status Badge — Copy shown ONLY when an API Key is saved/entered */
+                <div className="flex items-center justify-between rounded-xl border border-[#DADCE0] bg-[#F8F9FA] p-2.5 text-xs">
                   <div className="flex items-center gap-2 overflow-hidden pr-2">
-                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                    <span
+                      className={`h-2 w-2 rounded-full shrink-0 ${
+                        canCopyActiveKey ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'
+                      }`}
+                    />
                     <div className="truncate">
-                      <span className="text-[10px] uppercase tracking-wider text-slate-500 font-medium block leading-tight">
-                        Active Key
+                      <span className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold block leading-tight">
+                        {canCopyActiveKey ? 'Saved API Key' : 'API Key Status'}
                       </span>
-                      <span className="font-mono text-slate-700 text-[11px] truncate block">
+                      <span className="font-mono text-slate-900 text-[11px] truncate block">
                         {displayKeyMask}
                       </span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyActiveKey()}
-                      title="Copy API Key to clipboard"
-                      className="flex items-center gap-1 rounded-lg border border-[#DADCE0] bg-[#F0EBF9] px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-[#67529D] hover:text-[#1A73E8] transition shadow-sm"
-                    >
-                      {copiedActiveKey ? (
-                        <Check className="h-3 w-3 text-[#1E8E3E]" />
-                      ) : (
-                        <Copy className="h-3 w-3" />
-                      )}
-                      {copiedActiveKey ? 'Copied!' : 'Copy'}
-                    </button>
+                    {canCopyActiveKey ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyActiveKey()}
+                        title="Copy API Key to clipboard"
+                        className="flex items-center gap-1 rounded-lg border border-[#DADCE0] bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-[#E8F0FE] hover:text-[#1967D2] transition shadow-2xs"
+                      >
+                        {copiedActiveKey ? (
+                          <Check className="h-3 w-3 text-[#1E8E3E]" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                        {copiedActiveKey ? 'Copied!' : 'Copy'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void handleCreateTestKey()}
+                        disabled={creatingTestKey}
+                        className="flex items-center gap-1 rounded-lg bg-[#1A73E8] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#1765CC] transition shadow-2xs disabled:opacity-50"
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        {creatingTestKey ? 'Creating...' : '+ Save Key'}
+                      </button>
+                    )}
 
                     <button
                       type="button"
@@ -779,11 +802,11 @@ else:
                         setIsRewritingKey(true);
                         setSelectedKeyId('manual');
                       }}
-                      title="Rewrite or replace this API key"
-                      className="flex items-center gap-1 rounded-lg border border-[#DADCE0] bg-[#F0EBF9] px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-[#67529D] hover:text-[#1A73E8] transition shadow-sm"
+                      title="Enter or replace API key"
+                      className="flex items-center gap-1 rounded-lg border border-[#DADCE0] bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-[#E8F0FE] hover:text-[#1967D2] transition shadow-2xs"
                     >
                       <Edit3 className="h-3 w-3" />
-                      Rewrite
+                      {canCopyActiveKey ? 'Rewrite' : 'Enter Key'}
                     </button>
                   </div>
                 </div>
@@ -807,7 +830,7 @@ else:
               value={selectedModel}
               onChange={(e) => setSelectedModel(e.target.value)}
               data-testid="playground-model-select"
-              className="mt-1.5 w-full rounded-xl border border-[#DADCE0] bg-[#111613] px-3.5 py-2.5 text-sm font-medium text-slate-100 focus:border-[#1A73E8] focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-[#1A73E8] focus:ring-1 focus:ring-[#1A73E8] focus:outline-none shadow-2xs"
             >
               <option value="auto">
                 ✨ Auto (Auto-select healthiest available model &amp; provider)
@@ -837,10 +860,10 @@ else:
 
           {/* Progressive Disclosure: Advanced Tuning in Collapsible Container */}
           <details
-            className="group rounded-xl border border-[#DADCE0] bg-[#111613] p-3 transition"
+            className="group rounded-xl border border-[#DADCE0] bg-[#F8F9FA] p-3 transition"
             open={isAdvanced}
           >
-            <summary className="cursor-pointer text-xs font-semibold text-slate-700 uppercase tracking-wider flex items-center justify-between select-none">
+            <summary className="cursor-pointer text-xs font-semibold text-slate-800 uppercase tracking-wider flex items-center justify-between select-none">
               <span className="flex items-center gap-1.5">
                 <Sliders className="h-3.5 w-3.5 text-[#1A73E8]" />
                 Advanced Tuning (Prompt, Temp, Tokens)
@@ -861,7 +884,7 @@ else:
                   value={selectedGroup}
                   onChange={(e) => setSelectedGroup(e.target.value)}
                   data-testid="playground-group-select"
-                  className="mt-1.5 w-full rounded-xl border border-[#DADCE0] bg-[#FFFFFF] px-3.5 py-2 text-xs text-slate-200 focus:border-[#1A73E8] focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-[#1A73E8] focus:outline-none"
                 >
                   <option value="">Auto-Route (Highest Priority Active Pool)</option>
                   {groups.map((g) => (
@@ -902,7 +925,7 @@ else:
                   step="64"
                   value={maxTokens}
                   onChange={(e) => setMaxTokens(parseInt(e.target.value, 10) || 256)}
-                  className="mt-1.5 w-full rounded-xl border border-[#DADCE0] bg-[#FFFFFF] px-3.5 py-2 text-xs font-mono text-white focus:border-[#1A73E8] focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-mono text-slate-900 focus:border-[#1A73E8] focus:outline-none"
                 />
               </div>
 
@@ -916,27 +939,27 @@ else:
                   value={systemPrompt}
                   onChange={(e) => setSystemPrompt(e.target.value)}
                   placeholder="Set assistant instructions..."
-                  className="mt-1.5 w-full rounded-xl border border-[#DADCE0] bg-[#FFFFFF] p-3 text-xs text-slate-200 placeholder:text-slate-400 focus:border-[#1A73E8] focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1A73E8] focus:outline-none"
                 />
               </div>
             </div>
           </details>
 
           {/* Streaming Toggle */}
-          <div className="flex items-center justify-between rounded-xl border border-[#DADCE0] bg-[#111613] p-3">
+          <div className="flex items-center justify-between rounded-xl border border-[#DADCE0] bg-[#F8F9FA] p-3">
             <div>
               <span className="text-xs font-semibold text-slate-900 block">Server-Sent Events (SSE)</span>
-              <span className="text-[11px] text-slate-500">Real-time token streaming</span>
+              <span className="text-[11px] text-slate-600">Real-time token streaming</span>
             </div>
             <button
               type="button"
               onClick={() => setIsStreaming(!isStreaming)}
               className={`relative inline-flex h-5 w-10 items-center rounded-full transition ${
-                isStreaming ? 'bg-[#1A73E8]' : 'bg-[#F0EBF9]'
+                isStreaming ? 'bg-[#1A73E8]' : 'bg-slate-300'
               }`}
             >
               <span
-                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-[#E8F0FE] transition ${
+                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition ${
                   isStreaming ? 'translate-x-5' : 'translate-x-1'
                 }`}
               />
@@ -957,21 +980,21 @@ else:
                 <button
                   type="button"
                   onClick={() => setUserPrompt('Explain quantum computing in one simple sentence.')}
-                  className="rounded-lg border border-[#DADCE0] bg-[#111613] px-2 py-0.5 text-[11px] text-slate-600 hover:text-[#1A73E8] transition"
+                  className="rounded-lg border border-[#DADCE0] bg-[#F8F9FA] px-2.5 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-[#E8F0FE] hover:text-[#1A73E8] transition"
                 >
                   Quantum
                 </button>
                 <button
                   type="button"
                   onClick={() => setUserPrompt('Write a TypeScript function to debounce an API call.')}
-                  className="rounded-lg border border-[#DADCE0] bg-[#111613] px-2 py-0.5 text-[11px] text-slate-600 hover:text-[#1A73E8] transition"
+                  className="rounded-lg border border-[#DADCE0] bg-[#F8F9FA] px-2.5 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-[#E8F0FE] hover:text-[#1A73E8] transition"
                 >
                   TS debounce
                 </button>
                 <button
                   type="button"
                   onClick={() => setUserPrompt('Summarize the benefits of an AI Gateway in 3 bullets.')}
-                  className="rounded-lg border border-[#DADCE0] bg-[#111613] px-2 py-0.5 text-[11px] text-slate-600 hover:text-[#1A73E8] transition"
+                  className="rounded-lg border border-[#DADCE0] bg-[#F8F9FA] px-2.5 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-[#E8F0FE] hover:text-[#1A73E8] transition"
                 >
                   Gateway
                 </button>
@@ -983,7 +1006,7 @@ else:
               onChange={(e) => setUserPrompt(e.target.value)}
               placeholder="Ask anything..."
               data-testid="playground-user-prompt"
-              className="w-full rounded-xl border border-[#DADCE0] bg-[#111613] p-3.5 text-sm text-white placeholder:text-slate-400 focus:border-[#1A73E8] focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-[#F8F9FA] p-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1A73E8] focus:bg-white focus:outline-none"
             />
             <div className="mt-3 flex items-center justify-between">
               <span className="text-xs text-slate-600 font-mono">
@@ -1046,7 +1069,7 @@ else:
 
             <div
               data-testid="playground-response-area"
-              className="min-h-[140px] max-h-[320px] overflow-y-auto rounded-xl border border-[#DADCE0] bg-[#111613] p-4 font-sans text-sm text-slate-800 leading-relaxed whitespace-pre-wrap selection:bg-[#1A73E8] selection:text-white"
+              className="min-h-[140px] max-h-[320px] overflow-y-auto rounded-xl border border-[#DADCE0] bg-[#F8F9FA] p-4 font-sans text-sm text-slate-900 leading-relaxed whitespace-pre-wrap selection:bg-[#1A73E8] selection:text-white"
             >
               {isExecuting && !responseContent ? (
                 <div className="flex items-center gap-2 text-slate-600 text-xs py-8 justify-center">
@@ -1071,7 +1094,7 @@ else:
             <div className="flex items-center justify-between border-b border-[#DADCE0] pb-3 mb-3">
               <div className="flex items-center gap-2">
                 <Code2 className="h-4 w-4 text-[#1A73E8]" />
-                <span className="text-xs font-bold uppercase tracking-wider text-white">SDK &amp; cURL Export</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-900">SDK &amp; cURL Export</span>
               </div>
               <div className="flex items-center gap-1">
                 {(['curl', 'js', 'python'] as const).map((tab) => (
@@ -1098,7 +1121,7 @@ else:
                 </button>
               </div>
             </div>
-            <pre className="overflow-x-auto rounded-xl bg-[#111613] p-4 font-mono text-xs text-slate-800 leading-relaxed border border-[#DADCE0]">
+            <pre className="overflow-x-auto rounded-xl bg-slate-900 p-4 font-mono text-xs text-slate-100 leading-relaxed border border-slate-800">
               <code>{generateSnippet(codeTab)}</code>
             </pre>
           </div>

@@ -92,8 +92,8 @@ export function ExportConfigModal({ isOpen, onClose, project }: ExportConfigModa
                 onClick={() => setFormat('json')}
                 className={`flex items-center gap-2.5 rounded-xl border p-3 text-left transition-all ${
                   format === 'json'
-                    ? 'border-cyan-500 bg-[#E8F0FE] text-white'
-                    : 'border-[#DADCE0] bg-[#F8F9FA]/40 text-white hover:border-[#DADCE0] hover:text-slate-700'
+                    ? 'border-[#1A73E8] bg-[#E8F0FE] text-[#1967D2]'
+                    : 'border-[#DADCE0] bg-[#F8F9FA] text-slate-700 hover:border-[#AECBFA] hover:text-slate-900'
                 }`}
               >
                 <FileJson className={`h-5 w-5 ${format === 'json' ? 'text-[#1A73E8]' : 'text-slate-500'}`} />
@@ -108,8 +108,8 @@ export function ExportConfigModal({ isOpen, onClose, project }: ExportConfigModa
                 onClick={() => setFormat('csv')}
                 className={`flex items-center gap-2.5 rounded-xl border p-3 text-left transition-all ${
                   format === 'csv'
-                    ? 'border-cyan-500 bg-[#E8F0FE] text-white'
-                    : 'border-[#DADCE0] bg-[#F8F9FA]/40 text-white hover:border-[#DADCE0] hover:text-slate-700'
+                    ? 'border-[#1A73E8] bg-[#E8F0FE] text-[#1967D2]'
+                    : 'border-[#DADCE0] bg-[#F8F9FA] text-slate-700 hover:border-[#AECBFA] hover:text-slate-900'
                 }`}
               >
                 <FileSpreadsheet

@@ -161,7 +161,7 @@ export function ImportConfigModal({
                 <select
                   value={format}
                   onChange={(e) => setFormat(e.target.value as 'json' | 'csv')}
-                  className="rounded-lg border border-[#DADCE0] bg-[#F8F9FA] px-2.5 py-1 text-xs text-white"
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900"
                 >
                   <option value="json">JSON</option>
                   <option value="csv">CSV</option>
@@ -175,7 +175,7 @@ export function ImportConfigModal({
                   onChange={(e) =>
                     setConflictStrategy(e.target.value as 'skip' | 'overwrite' | 'error')
                   }
-                  className="rounded-lg border border-[#DADCE0] bg-[#F8F9FA] px-2.5 py-1 text-xs text-white"
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900"
                 >
                   <option value="skip">Skip existing</option>
                   <option value="overwrite">Overwrite existing</option>

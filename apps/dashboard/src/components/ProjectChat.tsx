@@ -314,7 +314,17 @@ export function ProjectChat({ projectId, projectName, credentials = [], preselec
                   : 'bg-white text-slate-800 border border-[#DADCE0] shadow-xs'
               }`}
             >
-              <div className="whitespace-pre-wrap font-sans text-slate-800 font-normal">{msg.content || (isStreaming ? '...' : '')}</div>
+              <div className="whitespace-pre-wrap font-sans font-normal">
+                {msg.content ||
+                  (isStreaming ? (
+                    <span className="inline-flex items-center gap-1.5 text-slate-500">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1A73E8]" />
+                      Routing via NOVA Gateway...
+                    </span>
+                  ) : (
+                    ''
+                  ))}
+              </div>
 
               {msg.role === 'assistant' && msg.content && (
                 <div className="mt-2.5 flex items-center justify-between border-t border-[#DADCE0] pt-1.5 text-[11px] text-slate-500">

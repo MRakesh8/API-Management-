@@ -499,7 +499,9 @@ export function ProjectDetailPage() {
     return 'https://api.nova.ai';
   };
 
-  const effectiveKeyToken = activeTokenSnippet || keys[0]?.maskedKey || 'nova_pk_live_your_project_key';
+  const activeKeys = keys.filter((k) => k.status === 'active');
+  const hasSavedApiKey = activeKeys.length > 0;
+  const effectiveKeyToken = activeTokenSnippet || activeKeys[0]?.maskedKey || 'nova_pk_live_your_project_key';
 
   // Code Snippet Generator
   const getCodeSnippet = (lang: 'curl' | 'js' | 'python') => {
@@ -509,7 +511,7 @@ export function ProjectDetailPage() {
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer ${effectiveKeyToken}" \\
   -d '{
-    "model": "nova-fast",
+    "model": "auto",
     "messages": [
       {"role": "system", "content": "You are a helpful AI assistant."},
       {"role": "user", "content": "Hello NOVA AI API HUB!"}
@@ -529,7 +531,7 @@ const client = new OpenAI({
 
 async function main() {
   const stream = await client.chat.completions.create({
-    model: 'nova-fast',
+    model: 'auto',
     messages: [{ role: 'user', content: 'Hello NOVA AI!' }],
     stream: true,
   });
@@ -550,7 +552,7 @@ client = OpenAI(
 )
 
 stream = client.chat.completions.create(
-    model="nova-fast",
+    model="auto",
     messages=[{"role": "user", "content": "Hello NOVA AI!"}],
     stream=True
 )
@@ -1030,9 +1032,13 @@ for chunk in stream:
               </div>
 
               <div className="rounded-xl border border-slate-200 bg-slate-900 p-3 text-xs font-mono space-y-1">
-                <div className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Gateway Endpoint</div>
-                <div className="text-[#1E8E3E] font-medium select-all truncate">
-                  POST {getOrigin()}/v1/chat/completions
+                <div className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
+                  {hasSavedApiKey ? 'Gateway Endpoint' : 'API Key Required'}
+                </div>
+                <div className={`font-medium truncate ${hasSavedApiKey ? 'text-emerald-400 select-all' : 'text-slate-300'}`}>
+                  {hasSavedApiKey
+                    ? `POST ${getOrigin()}/v1/chat/completions`
+                    : 'Issue a Project API Key to unlock your Gateway endpoint'}
                 </div>
               </div>
 
@@ -1051,9 +1057,9 @@ for chunk in stream:
                 <button
                   type="button"
                   onClick={() => switchTab('api')}
-                  className="flex-1 rounded-xl border border-[#DADCE0] bg-[#FFFFFF] py-2 text-center text-xs font-semibold text-slate-700 hover:bg-[#F0EBF9] transition"
+                  className="flex-1 rounded-xl border border-[#DADCE0] bg-[#FFFFFF] py-2 text-center text-xs font-semibold text-[#1A73E8] hover:bg-[#E8F0FE] transition"
                 >
-                  Get API Key
+                  {hasSavedApiKey ? 'Manage & Copy Key' : '+ Create API Key'}
                 </button>
               </div>
             </div>
@@ -1077,80 +1083,39 @@ for chunk in stream:
             </p>
           </div>
 
-          {/* Unified Endpoint Display */}
-          <div className="rounded-2xl border border-[#DADCE0] bg-[#FFFFFF] p-5 space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900">Project API Endpoint</h2>
-                <p className="text-xs text-slate-600">OpenAI-compatible chat completions endpoint</p>
-              </div>
-              <span className="rounded-md border border-[#1A73E8]/30 bg-[#F0EBF9] px-2 py-0.5 text-[11px] font-mono text-slate-700 self-start sm:self-auto">
-                POST /v1/chat/completions
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-900 p-2.5 font-mono text-xs">
-              <span className="text-slate-400 select-none font-semibold">POST</span>
-              <span className="flex-1 text-slate-100 truncate select-all">
-                {getOrigin()}/v1/chat/completions
-              </span>
-              <button
-                type="button"
-                onClick={() => handleCopyText(`${getOrigin()}/v1/chat/completions`, 'endpoint')}
-                className="rounded-lg p-1 text-slate-400 hover:text-white transition"
-                title="Copy Endpoint"
+          {/* Issue Key Card (Always first so users can create & save a key immediately) */}
+          <div className="rounded-2xl border border-[#DADCE0] bg-[#FFFFFF] p-5">
+            <h2 className="text-sm font-semibold text-slate-900">Issue New Project API Key</h2>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Create and save a Project API Key to authenticate external apps and unlock copyable endpoint snippets.
+            </p>
+            <form onSubmit={handleCreateKey} className="mt-3 flex flex-col sm:flex-row gap-3">
+              <input
+                type="text"
+                data-testid="new-key-name-input"
+                placeholder="Key label (e.g. backend-production-service)"
+                value={newKeyName}
+                onChange={(e) => setNewKeyName(e.target.value)}
+                className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-[#1A73E8] focus:ring-1 focus:ring-[#1A73E8] focus:outline-none shadow-2xs"
+                required
+              />
+              <select
+                value={newKeyEnv}
+                onChange={(e) => setNewKeyEnv(e.target.value as 'live' | 'test')}
+                className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#1A73E8] focus:ring-1 focus:ring-[#1A73E8] focus:outline-none shadow-2xs cursor-pointer"
               >
-                {copiedId === 'endpoint' ? (
-                  <Check className="h-3.5 w-3.5 text-[#1E8E3E]" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
+                <option value="live">Live (nova_pk_live_...)</option>
+                <option value="test">Test (nova_pk_test_...)</option>
+              </select>
+              <button
+                type="submit"
+                data-testid="issue-key-submit-btn"
+                disabled={!newKeyName.trim()}
+                className="flex items-center justify-center gap-2 rounded-xl bg-[#1A73E8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1765CC] disabled:opacity-50 transition cursor-pointer shadow-sm"
+              >
+                <Plus className="h-4 w-4" /> Generate Key
               </button>
-            </div>
-          </div>
-
-          {/* Interactive Code Integration Snippets */}
-          <div className="rounded-2xl border border-[#DADCE0] bg-[#FFFFFF] p-5 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#DADCE0] pb-3">
-              <div className="flex items-center gap-2">
-                <Terminal className="h-4 w-4 text-[#1A73E8]" />
-                <h2 className="text-sm font-semibold text-slate-900">SDK &amp; Integration Examples</h2>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5">
-                  {(['curl', 'js', 'python'] as const).map((lang) => (
-                    <button
-                      key={lang}
-                      type="button"
-                      onClick={() => setCodeLanguage(lang)}
-                      className={`rounded-lg px-3 py-1 text-xs font-semibold transition cursor-pointer ${
-                        codeLanguage === lang
-                          ? 'bg-[#1A73E8] text-white shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {lang === 'curl' ? 'cURL' : lang === 'js' ? 'Node.js (OpenAI)' : 'Python (OpenAI)'}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCopySnippet}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-[#F8F9FA] hover:text-[#1A73E8] hover:border-[#1A73E8] shadow-2xs transition cursor-pointer"
-                >
-                  {copiedSnippet ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                  {copiedSnippet ? 'Copied!' : 'Copy Code'}
-                </button>
-              </div>
-            </div>
-
-            <pre className="rounded-xl border border-slate-800 bg-slate-900 p-4 font-mono text-xs text-slate-100 overflow-x-auto leading-relaxed select-all">
-              {getCodeSnippet(codeLanguage)}
-            </pre>
+            </form>
           </div>
 
           {/* Secret Reveal Banner */}
@@ -1181,37 +1146,90 @@ for chunk in stream:
             </div>
           )}
 
-          {/* Issue Key Card */}
-          <div className="rounded-2xl border border-[#DADCE0] bg-[#FFFFFF] p-5">
-            <h2 className="text-sm font-semibold text-slate-900">Issue New Project API Key</h2>
-            <form onSubmit={handleCreateKey} className="mt-3 flex flex-col sm:flex-row gap-3">
-              <input
-                type="text"
-                data-testid="new-key-name-input"
-                placeholder="Key label (e.g. backend-production-service)"
-                value={newKeyName}
-                onChange={(e) => setNewKeyName(e.target.value)}
-                className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-[#1A73E8] focus:ring-1 focus:ring-[#1A73E8] focus:outline-none shadow-2xs"
-                required
-              />
-              <select
-                value={newKeyEnv}
-                onChange={(e) => setNewKeyEnv(e.target.value as 'live' | 'test')}
-                className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#1A73E8] focus:ring-1 focus:ring-[#1A73E8] focus:outline-none shadow-2xs cursor-pointer"
-              >
-                <option value="live">Live (nova_live_...)</option>
-                <option value="test">Test (nova_test_...)</option>
-              </select>
-              <button
-                type="submit"
-                data-testid="issue-key-submit-btn"
-                disabled={!newKeyName.trim()}
-                className="flex items-center justify-center gap-2 rounded-xl bg-[#1A73E8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#67529D] disabled:opacity-50 transition cursor-pointer shadow-sm"
-              >
-                <Plus className="h-4 w-4" /> Generate Key
-              </button>
-            </form>
-          </div>
+          {/* Copyable Endpoint & SDK Snippets — shown ONLY when at least 1 active API Key is saved */}
+          {hasSavedApiKey || revealedSecret ? (
+            <>
+              {/* Unified Endpoint Display */}
+              <div className="rounded-2xl border border-[#DADCE0] bg-[#FFFFFF] p-5 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-semibold text-slate-900">Project API Endpoint</h2>
+                    <p className="text-xs text-slate-600">OpenAI-compatible chat completions endpoint</p>
+                  </div>
+                  <span className="rounded-md border border-[#1A73E8]/30 bg-[#F0EBF9] px-2 py-0.5 text-[11px] font-mono text-slate-700 self-start sm:self-auto">
+                    POST /v1/chat/completions
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-900 p-2.5 font-mono text-xs">
+                  <span className="text-slate-400 select-none font-semibold">POST</span>
+                  <span className="flex-1 text-slate-100 truncate select-all">
+                    {getOrigin()}/v1/chat/completions
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyText(`${getOrigin()}/v1/chat/completions`, 'endpoint')}
+                    className="rounded-lg p-1 text-slate-400 hover:text-white transition"
+                    title="Copy Endpoint"
+                  >
+                    {copiedId === 'endpoint' ? (
+                      <Check className="h-3.5 w-3.5 text-[#1E8E3E]" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Interactive Code Integration Snippets */}
+              <div className="rounded-2xl border border-[#DADCE0] bg-[#FFFFFF] p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#DADCE0] pb-3">
+                  <div className="flex items-center gap-2">
+                    <Terminal className="h-4 w-4 text-[#1A73E8]" />
+                    <h2 className="text-sm font-semibold text-slate-900">SDK &amp; Integration Examples</h2>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5">
+                      {(['curl', 'js', 'python'] as const).map((lang) => (
+                        <button
+                          key={lang}
+                          type="button"
+                          onClick={() => setCodeLanguage(lang)}
+                          className={`rounded-lg px-3 py-1 text-xs font-semibold transition cursor-pointer ${
+                            codeLanguage === lang
+                              ? 'bg-[#1A73E8] text-white shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {lang === 'curl' ? 'cURL' : lang === 'js' ? 'Node.js (OpenAI)' : 'Python (OpenAI)'}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCopySnippet}
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-[#F8F9FA] hover:text-[#1A73E8] hover:border-[#1A73E8] shadow-2xs transition cursor-pointer"
+                    >
+                      {copiedSnippet ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      {copiedSnippet ? 'Copied!' : 'Copy Code'}
+                    </button>
+                  </div>
+                </div>
+
+                <pre className="rounded-xl border border-slate-800 bg-slate-900 p-4 font-mono text-xs text-slate-100 overflow-x-auto leading-relaxed select-all">
+                  {getCodeSnippet(codeLanguage)}
+                </pre>
+              </div>
+            </>
+          ) : (
+            <div className="rounded-2xl border border-dashed border-[#DADCE0] bg-[#FFFFFF] p-6 text-center text-xs text-slate-600">
+              No saved API Key yet. Generate and save a Project API Key above to unlock your copyable Gateway Endpoint and SDK code snippets.
+            </div>
+          )}
 
           {/* Keys Table */}
           <div className="overflow-hidden rounded-2xl border border-[#DADCE0] bg-[#FFFFFF]">
@@ -1243,18 +1261,20 @@ for chunk in stream:
                         <td className="py-3.5 px-4 font-mono text-slate-800">
                           <div className="flex items-center gap-2">
                             <span>{k.maskedKey}</span>
-                            <button
-                              type="button"
-                              onClick={() => void handleCopyKeyOrToken(k.id, k.maskedKey)}
-                              title="Copy API Key"
-                              className="rounded p-1 text-slate-600 hover:text-white hover:bg-[#F0EBF9] transition"
-                            >
-                              {copiedId === k.id ? (
-                                <Check className="h-3.5 w-3.5 text-[#1E8E3E]" />
-                              ) : (
-                                <Copy className="h-3.5 w-3.5" />
-                              )}
-                            </button>
+                            {k.status === 'active' && (
+                              <button
+                                type="button"
+                                onClick={() => void handleCopyKeyOrToken(k.id, k.maskedKey)}
+                                title="Copy API Key"
+                                className="rounded p-1 text-slate-600 hover:text-[#1A73E8] hover:bg-[#E8F0FE] transition"
+                              >
+                                {copiedId === k.id ? (
+                                  <Check className="h-3.5 w-3.5 text-[#1E8E3E]" />
+                                ) : (
+                                  <Copy className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                            )}
                           </div>
                         </td>
                         <td className="py-3.5 px-4">

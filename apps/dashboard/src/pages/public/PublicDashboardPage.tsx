@@ -147,7 +147,7 @@ export function PublicDashboardPage() {
                   </thead>
                   <tbody className="divide-y divide-white/[0.06]">
                     {data.demoGroupSnapshot.credentials.map((cred) => (
-                      <tr key={cred.alias} className="text-slate-200">
+                      <tr key={cred.alias} className="text-slate-800">
                         <td className="py-3 px-4 font-mono text-xs text-[#1A73E8] font-medium">
                           {cred.rank ? `#${cred.rank}` : 'EXCLUDED'}
                         </td>

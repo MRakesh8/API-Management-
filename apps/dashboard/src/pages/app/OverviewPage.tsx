@@ -133,7 +133,7 @@ export function OverviewPage() {
             <select
               value={selectedProjectId}
               onChange={(e) => setSelectedProjectId(e.target.value)}
-              className="rounded-xl border border-[#DADCE0] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-slate-200 focus:border-cyan-500 focus:outline-none"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 focus:border-[#1A73E8] focus:outline-none shadow-2xs"
             >
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -423,7 +423,7 @@ export function OverviewPage() {
         <div className="flex items-center gap-3">
           <Link
             to={selectedProjectId ? `/projects/${selectedProjectId}` : '/projects'}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#DADCE0] bg-[#F8F9FA] text-slate-700 px-4 py-2 text-xs font-medium text-slate-200 hover:bg-[#F8F9FA] transition"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#DADCE0] bg-[#F8F9FA] px-4 py-2 text-xs font-medium text-slate-700 hover:bg-[#E8EAED] transition"
           >
             Manage Project
           </Link>

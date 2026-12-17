@@ -103,7 +103,7 @@ export function GatewayRequestsPage() {
             <select
               value={selectedProjectId}
               onChange={(e) => setSelectedProjectId(e.target.value)}
-              className="rounded-xl border border-[#DADCE0] bg-white px-3 py-1.5 text-sm font-medium text-slate-200 focus:border-cyan-500 focus:outline-none"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 focus:border-[#1A73E8] focus:outline-none shadow-2xs"
             >
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -126,7 +126,7 @@ export function GatewayRequestsPage() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as 'all' | 'success' | 'error')}
-          className="rounded-xl border border-[#DADCE0] bg-[#F8F9FA] px-3 py-1.5 text-xs font-medium text-slate-200 focus:border-cyan-500 focus:outline-none"
+          className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 focus:border-[#1A73E8] focus:outline-none shadow-2xs"
         >
           <option value="all">All Statuses</option>
           <option value="success">Success (200 OK)</option>
@@ -137,7 +137,7 @@ export function GatewayRequestsPage() {
         <select
           value={providerFilter}
           onChange={(e) => setProviderFilter(e.target.value)}
-          className="rounded-xl border border-[#DADCE0] bg-[#F8F9FA] px-3 py-1.5 text-xs font-medium text-slate-200 focus:border-cyan-500 focus:outline-none"
+          className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 focus:border-[#1A73E8] focus:outline-none shadow-2xs"
         >
           <option value="all">All Providers</option>
           <option value="openai">OpenAI</option>
@@ -219,7 +219,7 @@ export function GatewayRequestsPage() {
                           e.stopPropagation();
                           copyToClipboard(r.requestId, r.id);
                         }}
-                        className="text-slate-500 hover:text-white"
+                        className="text-slate-500 hover:text-[#1A73E8]"
                       >
                         {copiedId === r.id ? (
                           <Check className="h-3 w-3 text-[#1E8E3E]" />

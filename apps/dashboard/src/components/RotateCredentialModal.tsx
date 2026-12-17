@@ -97,11 +97,11 @@ export function RotateCredentialModal({
         <div className="mt-4 rounded-xl border border-[#DADCE0] bg-[#F8F9FA]/40 p-3.5 space-y-1.5 text-xs">
           <div className="flex justify-between text-slate-600">
             <span>Provider:</span>
-            <span className="font-medium text-slate-200">{credential.providerDisplayName}</span>
+            <span className="font-medium text-slate-900">{credential.providerDisplayName}</span>
           </div>
           <div className="flex justify-between text-slate-600">
             <span>Existing Mask:</span>
-            <span className="font-mono text-slate-200">{credential.keyMask}</span>
+            <span className="font-mono text-slate-900">{credential.keyMask}</span>
           </div>
           <div className="flex justify-between text-slate-600">
             <span>Current Version:</span>
@@ -152,7 +152,7 @@ export function RotateCredentialModal({
               <button
                 type="button"
                 onClick={() => setShowKey(!showKey)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-white"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-[#1A73E8]"
               >
                 {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>

@@ -96,8 +96,8 @@ export function ChatPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-lg font-bold text-white tracking-tight">AI Chat</h1>
-            <span className="rounded-full bg-[#1A73E8]/20 border border-[#1A73E8]/30 px-2 py-0.5 text-[10px] font-mono text-white">
+            <h1 className="text-lg font-bold text-slate-900 tracking-tight">AI Chat</h1>
+            <span className="rounded-full bg-[#E8F0FE] border border-[#AECBFA] px-2 py-0.5 text-[10px] font-mono font-semibold text-[#1967D2]">
               Unified Router
             </span>
           </div>
@@ -112,7 +112,7 @@ export function ChatPage() {
           <select
             value={selectedProjectId}
             onChange={(e) => handleSelectProject(e.target.value)}
-            className="rounded-xl border border-[#DADCE0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-white focus:border-[#1A73E8] focus:outline-none"
+            className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 focus:border-[#1A73E8] focus:outline-none shadow-2xs"
           >
             {projects.map((p) => (
               <option key={p.id} value={p.id}>

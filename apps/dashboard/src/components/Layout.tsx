@@ -10,6 +10,8 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
   Play,
   Plus,
   Search,
@@ -25,7 +27,17 @@ import { useAuth } from '../context/AuthContext';
 import { useUiMode } from '../context/UiModeContext';
 import { GoogleLoginModal } from './GoogleLoginModal';
 
-const APP_ROUTES = ['/overview', '/projects', '/chat', '/playground', '/requests', '/usage', '/settings'];
+const APP_ROUTES = [
+  '/overview',
+  '/projects',
+  '/chat',
+  '/playground',
+  '/requests',
+  '/usage',
+  '/docs',
+  '/status',
+  '/settings',
+];
 
 export function Layout() {
   const { authenticated, user, openAuthModal, requireAuthOrNavigate, logout, refreshAuth } =
@@ -34,6 +46,7 @@ export function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [searchPaletteOpen, setSearchPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState('');
 
@@ -125,6 +138,24 @@ export function Layout() {
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
+
+          {showAppSidebar && (
+            <button
+              type="button"
+              onClick={() => setDesktopSidebarOpen((v) => !v)}
+              aria-label={desktopSidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+              aria-expanded={desktopSidebarOpen}
+              title={desktopSidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+              data-testid="desktop-sidebar-toggle"
+              className="hidden md:inline-flex items-center justify-center rounded-lg p-2 text-[#5F6368] hover:bg-[#F1F3F4] hover:text-[#202124] transition-colors"
+            >
+              {desktopSidebarOpen ? (
+                <PanelLeftClose className="h-5 w-5" />
+              ) : (
+                <PanelLeftOpen className="h-5 w-5" />
+              )}
+            </button>
+          )}
 
           {/* Brand Logo */}
           <Link to="/" className="group flex items-center gap-2.5 shrink-0">
@@ -380,7 +411,8 @@ export function Layout() {
       {showAppSidebar ? (
         <div className="flex flex-1 min-h-0">
           {/* Left Navigation Rail (Desktop) */}
-          <aside className="hidden md:flex w-60 shrink-0 flex-col justify-between border-r border-[#DADCE0] bg-white px-3 py-4">
+          {desktopSidebarOpen && (
+            <aside className="hidden md:flex w-60 shrink-0 flex-col justify-between border-r border-[#DADCE0] bg-white px-3 py-4">
             <div className="space-y-6">
               <div>
                 <div className="px-3.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5F6368]">
@@ -453,6 +485,7 @@ export function Layout() {
               </p>
             </div>
           </aside>
+          )}
 
           {/* Main Console Content */}
           <main className="flex-1 min-w-0 px-4 py-6 sm:px-8 lg:px-10 max-w-screen-2xl mx-auto">

@@ -192,7 +192,7 @@ export function ProjectsPage() {
           data-testid="projects-empty-state"
           className="rounded-2xl border border-dashed border-[#DADCE0] bg-[#FFFFFF] p-8 text-center max-w-lg mx-auto"
         >
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#1A73E8]/15 text-white border border-[#1A73E8]/30">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#E8F0FE] text-[#1A73E8] border border-[#AECBFA]">
             <FolderKanban className="h-6 w-6" />
           </div>
           <p className="mt-3 text-sm font-semibold text-slate-900">No projects yet</p>

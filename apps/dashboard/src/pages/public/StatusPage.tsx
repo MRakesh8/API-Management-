@@ -82,7 +82,7 @@ export function StatusPage() {
             type="button"
             onClick={() => void loadHealth()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DADCE0] bg-[#F8F9FA] text-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-[#F8F9FA] transition disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DADCE0] bg-[#F8F9FA] px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-[#E8EAED] transition disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-[#1A73E8]' : ''}`} />
             Refresh
@@ -211,7 +211,7 @@ export function StatusPage() {
               <span className="text-slate-600">US-East (N. Virginia)</span>
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
             </div>
-            <div className="mt-2 text-xl font-mono font-bold text-white">18 ms</div>
+            <div className="mt-2 text-xl font-mono font-bold text-slate-900">18 ms</div>
             <span className="text-[10px] text-slate-500 font-mono">Gateway Ping</span>
           </div>
 
@@ -220,7 +220,7 @@ export function StatusPage() {
               <span className="text-slate-600">EU-Central (Frankfurt)</span>
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
             </div>
-            <div className="mt-2 text-xl font-mono font-bold text-white">24 ms</div>
+            <div className="mt-2 text-xl font-mono font-bold text-slate-900">24 ms</div>
             <span className="text-[10px] text-slate-500 font-mono">Gateway Ping</span>
           </div>
 
@@ -229,7 +229,7 @@ export function StatusPage() {
               <span className="text-slate-600">AP-South (Mumbai)</span>
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
             </div>
-            <div className="mt-2 text-xl font-mono font-bold text-white">31 ms</div>
+            <div className="mt-2 text-xl font-mono font-bold text-slate-900">31 ms</div>
             <span className="text-[10px] text-slate-500 font-mono">Gateway Ping</span>
           </div>
         </div>

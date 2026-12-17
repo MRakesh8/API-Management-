@@ -143,7 +143,7 @@ export function UsagePage() {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DADCE0] bg-white px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-[#DADCE0] hover:text-[#1A73E8] transition"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DADCE0] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#1A73E8] hover:text-[#1A73E8] transition"
             title="Download RFC 4180 CSV export with formula injection protection"
           >
             <ArrowDownToLine className="h-3.5 w-3.5 text-[#1E8E3E]" />
@@ -182,7 +182,7 @@ export function UsagePage() {
                 return prev;
               });
             }}
-            className="rounded-lg border border-[#DADCE0] bg-white px-2.5 py-1 text-xs font-medium text-slate-200 focus:border-cyan-500 focus:outline-none"
+            className="rounded-lg border border-[#DADCE0] bg-white px-2.5 py-1 text-xs font-medium text-slate-900 focus:border-[#1A73E8] focus:outline-none"
           >
             <option value="all">All Projects (Tenant-Wide)</option>
             {projects.map((p) => (
@@ -235,7 +235,7 @@ export function UsagePage() {
           <select
             value={selectedProvider}
             onChange={(e) => setSelectedProvider(e.target.value)}
-            className="rounded-lg border border-[#DADCE0] bg-white px-2.5 py-1 text-xs font-medium text-slate-200 focus:border-cyan-500 focus:outline-none"
+            className="rounded-lg border border-[#DADCE0] bg-white px-2.5 py-1 text-xs font-medium text-slate-900 focus:border-[#1A73E8] focus:outline-none"
           >
             <option value="all">All Providers</option>
             <option value="openai">OpenAI</option>
@@ -250,7 +250,7 @@ export function UsagePage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | 'success' | 'error')}
-            className="rounded-lg border border-[#DADCE0] bg-white px-2.5 py-1 text-xs font-medium text-slate-200 focus:border-cyan-500 focus:outline-none"
+            className="rounded-lg border border-[#DADCE0] bg-white px-2.5 py-1 text-xs font-medium text-slate-900 focus:border-[#1A73E8] focus:outline-none"
           >
             <option value="all">All Statuses</option>
             <option value="success">Success Only (200 OK)</option>
@@ -341,7 +341,7 @@ export function UsagePage() {
           <div className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4 shrink-0 text-[#1A73E8]" />
             <span>
-              <strong className="text-white">Token Accounting Coverage:</strong>{' '}
+              <strong className="text-slate-900">Token Accounting Coverage:</strong>{' '}
               {overview.requestsWithTokenData} requests recorded full token usage.{' '}
               {overview.requestsMissingTokenData > 0 && (
                 <span className="text-[#E37400]">
@@ -547,7 +547,7 @@ export function UsagePage() {
                       <td className="py-3 font-sans font-medium text-slate-900 flex items-center gap-2">
                         <span className="uppercase text-[#1A73E8]">{p.providerSlug}</span>
                       </td>
-                      <td className="py-3 text-right text-slate-200">{p.totalRequests.toLocaleString()}</td>
+                      <td className="py-3 text-right text-slate-800">{p.totalRequests.toLocaleString()}</td>
                       <td className="py-3 text-right">
                         <span
                           className={`font-semibold ${
@@ -602,7 +602,7 @@ export function UsagePage() {
                     <tr key={`${m.providerSlug}-${m.model}`} className="hover:bg-white/50 transition">
                       <td className="py-3 font-sans font-medium text-slate-900">{m.model}</td>
                       <td className="py-3 font-sans uppercase text-slate-600">{m.providerSlug}</td>
-                      <td className="py-3 text-right text-slate-200">{m.totalRequests.toLocaleString()}</td>
+                      <td className="py-3 text-right text-slate-800">{m.totalRequests.toLocaleString()}</td>
                       <td className="py-3 text-right font-semibold text-[#1E8E3E]">{m.successRate}%</td>
                       <td className="py-3 text-right text-slate-600">{m.inputTokens.toLocaleString()}</td>
                       <td className="py-3 text-right text-slate-600">{m.outputTokens.toLocaleString()}</td>
@@ -626,7 +626,7 @@ export function UsagePage() {
         {activeTab === 'groups' && (
           <div className="space-y-4">
             <div className="rounded-xl border border-[#DADCE0] bg-white/50 p-3 text-xs text-slate-700">
-              <strong className="text-white">Gateway Requests vs Upstream Attempts:</strong> Gateway Requests measure actual incoming API calls from clients. Total Attempts measure all upstream HTTP attempts executed across pool members during intelligent failover.
+              <strong className="text-slate-900">Gateway Requests vs Upstream Attempts:</strong> Gateway Requests measure actual incoming API calls from clients. Total Attempts measure all upstream HTTP attempts executed across pool members during intelligent failover.
             </div>
 
             <div className="overflow-x-auto">
@@ -650,7 +650,7 @@ export function UsagePage() {
                           <Layers className="h-3.5 w-3.5 text-[#1A73E8] shrink-0" />
                           <span>{g.groupName}</span>
                         </td>
-                        <td className="py-3 text-right text-slate-200">{g.gatewayRequests.toLocaleString()}</td>
+                        <td className="py-3 text-right text-slate-800">{g.gatewayRequests.toLocaleString()}</td>
                         <td className="py-3 text-right text-slate-700">{g.totalAttempts.toLocaleString()}</td>
                         <td className="py-3 text-right">
                           <span className={g.failoverAttempts > 0 ? 'text-[#E37400] font-semibold' : 'text-slate-500'}>
@@ -658,7 +658,7 @@ export function UsagePage() {
                           </span>
                         </td>
                         <td className="py-3 text-right font-semibold text-[#1E8E3E]">{g.successRate}%</td>
-                        <td className="py-3 text-right text-white">{g.totalTokens.toLocaleString()}</td>
+                        <td className="py-3 text-right text-slate-900 font-semibold">{g.totalTokens.toLocaleString()}</td>
                         <td className="py-3 text-right text-[#1967D2] font-semibold">{g.p95LatencyMs} ms</td>
                       </tr>
                     ))
@@ -681,7 +681,7 @@ export function UsagePage() {
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               <div className="rounded-xl border border-[#DADCE0] bg-[#F8F9FA] text-slate-700 p-4 font-mono">
                 <span className="text-[10px] text-slate-600 uppercase">Min</span>
-                <div className="text-xl font-bold text-slate-200 mt-1">{overview?.latency.minMs ?? 0} ms</div>
+                <div className="text-xl font-bold text-slate-900 mt-1">{overview?.latency.minMs ?? 0} ms</div>
               </div>
               <div className="rounded-xl border border-[#DADCE0] bg-[#F8F9FA] text-slate-700 p-4 font-mono">
                 <span className="text-[10px] text-slate-600 uppercase">Average</span>
@@ -701,7 +701,7 @@ export function UsagePage() {
               </div>
               <div className="rounded-xl border border-[#DADCE0] bg-[#F8F9FA] text-slate-700 p-4 font-mono">
                 <span className="text-[10px] text-slate-600 uppercase">Max</span>
-                <div className="text-xl font-bold text-slate-200 mt-1">{overview?.latency.maxMs ?? 0} ms</div>
+                <div className="text-xl font-bold text-slate-900 mt-1">{overview?.latency.maxMs ?? 0} ms</div>
               </div>
             </div>
 
