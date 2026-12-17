@@ -5,6 +5,14 @@
       "destination": "https://api-management-i7sh.onrender.com/api/cp/:path*"
     },
     {
+      "source": "/v1/:path*",
+      "destination": "https://nova-gateway-icqy.onrender.com/v1/:path*"
+    },
+    {
+      "source": "/v1beta/:path*",
+      "destination": "https://nova-gateway-icqy.onrender.com/v1beta/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
