@@ -140,6 +140,98 @@ export async function selectCandidatePool(
   return applyWeightedRouting(candidates);
 }
 
+const AUTO_DEFAULT_MODELS: Record<string, string> = {
+  gemini: 'gemini-2.5-flash',
+  openai: 'gpt-4o-mini',
+  groq: 'llama-3.3-70b-versatile',
+};
+
+const AUTO_HEALTH_RANK: Record<string, number> = {
+  healthy: 1,
+  unknown: 2,
+  degraded: 3,
+};
+
+export interface AutoProviderSelection {
+  providerSlug: string;
+  resolvedModel: string;
+  candidates: CandidateCredential[];
+}
+
+/**
+ * Selects the highest-priority, healthiest active provider pool across all
+ * supported providers when a caller specifies `model: "auto"`.
+ */
+export async function selectAutoProviderPool(
+  dbOrConn: NovaDrizzleDb | DatabaseConnection,
+  projectId: string,
+  requestedGroupId?: string,
+  limit = 5,
+): Promise<AutoProviderSelection> {
+  const providerSlugs = Object.keys(AUTO_DEFAULT_MODELS);
+  const results = await Promise.allSettled(
+    providerSlugs.map(async (slug) => ({
+      slug,
+      candidates: await selectCandidatePool(dbOrConn, projectId, slug, requestedGroupId, limit),
+    })),
+  );
+
+  const availablePools: Array<{ slug: string; candidates: CandidateCredential[] }> = [];
+  let sawGroupNotFound = false;
+
+  for (const res of results) {
+    if (res.status === 'fulfilled' && res.value.candidates.length > 0) {
+      availablePools.push(res.value);
+    } else if (
+      res.status === 'rejected' &&
+      res.reason instanceof GatewayError &&
+      res.reason.code === 'GROUP_NOT_FOUND'
+    ) {
+      sawGroupNotFound = true;
+    } else if (res.status === 'rejected' && !(res.reason instanceof GatewayError)) {
+      throw res.reason;
+    }
+  }
+
+  if (availablePools.length === 0) {
+    if (requestedGroupId && sawGroupNotFound) {
+      throw new GatewayError(
+        404,
+        'GROUP_NOT_FOUND',
+        `API Group '${requestedGroupId}' not found or has no active valid credentials.`,
+      );
+    }
+    throw new GatewayError(
+      422,
+      'NO_ELIGIBLE_CREDENTIAL',
+      'No active provider credentials configured in this project. Please configure a credential in the Provider Credential Vault.',
+    );
+  }
+
+  availablePools.sort((a, b) => {
+    const topA = a.candidates[0]!;
+    const topB = b.candidates[0]!;
+    if (topA.priorityTier !== topB.priorityTier) {
+      return topA.priorityTier - topB.priorityTier;
+    }
+    const healthA = AUTO_HEALTH_RANK[topA.healthStatus] ?? 4;
+    const healthB = AUTO_HEALTH_RANK[topB.healthStatus] ?? 4;
+    if (healthA !== healthB) {
+      return healthA - healthB;
+    }
+    const latA = topA.healthLatencyMs ?? Number.MAX_SAFE_INTEGER;
+    const latB = topB.healthLatencyMs ?? Number.MAX_SAFE_INTEGER;
+    return latA - latB;
+  });
+
+  const winner = availablePools[0]!;
+  return {
+    providerSlug: winner.slug,
+    resolvedModel: AUTO_DEFAULT_MODELS[winner.slug] ?? 'gemini-2.5-flash',
+    candidates: winner.candidates,
+  };
+}
+
 /**
  * Applies proportional weighted random selection without replacement to candidates
  * when routingStrategy is 'weighted'.

@@ -13,6 +13,7 @@ import {
   findAdapterForModel,
 } from '@nova/providers';
 import { resolveModel } from '../../apps/gateway/src/pipeline/modelResolver.js';
+import { selectAutoProviderPool } from '../../apps/gateway/src/pipeline/credentialSelector.js';
 import { withDecryptedCredential } from '../../apps/gateway/src/pipeline/credentialDecryptor.js';
 import { GatewayError } from '../../apps/gateway/src/pipeline/errors.js';
 
@@ -359,6 +360,69 @@ describe('Gateway Pipeline Unit Tests', () => {
         expect(JSON.parse(events[0]!).id).toBe('1');
         expect(JSON.parse(events[1]!).id).toBe('2');
         expect(events[2]).toBe('[DONE]');
+      });
+    });
+
+    describe('Auto Provider Pool Selection', () => {
+      it('selects the healthiest lowest-tier active provider pool when model is "auto"', async () => {
+        const fakeDb = {
+          execute: vi.fn(async (query: { queryChunks?: Array<{ value?: unknown }> }) => {
+            const raw = JSON.stringify(query);
+            if (raw.includes('gemini')) {
+              return {
+                rows: [
+                  {
+                    credential_id: '11111111-1111-4111-8111-111111111111',
+                    group_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+                    provider_slug: 'gemini',
+                    encrypted_secret: 'enc',
+                    wrapped_dek: 'dek',
+                    key_version: 1,
+                    health_status: 'degraded',
+                    health_latency_ms: 900,
+                    priority_tier: 1,
+                    weight: 100,
+                    routing_strategy: 'health_priority',
+                    failover_enabled: true,
+                    max_failover_attempts: 3,
+                    circuit_breaker_enabled: true,
+                  },
+                ],
+              };
+            }
+            if (raw.includes('groq')) {
+              return {
+                rows: [
+                  {
+                    credential_id: '22222222-2222-4222-8222-222222222222',
+                    group_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+                    provider_slug: 'groq',
+                    encrypted_secret: 'enc2',
+                    wrapped_dek: 'dek2',
+                    key_version: 1,
+                    health_status: 'healthy',
+                    health_latency_ms: 140,
+                    priority_tier: 1,
+                    weight: 100,
+                    routing_strategy: 'health_priority',
+                    failover_enabled: true,
+                    max_failover_attempts: 3,
+                    circuit_breaker_enabled: true,
+                  },
+                ],
+              };
+            }
+            return { rows: [] };
+          }),
+        };
+
+        const selection = await selectAutoProviderPool(
+          fakeDb as unknown as Parameters<typeof selectAutoProviderPool>[0],
+          '33333333-3333-4333-8333-333333333333',
+        );
+        expect(selection.providerSlug).toBe('groq');
+        expect(selection.resolvedModel).toBe('llama-3.3-70b-versatile');
+        expect(selection.candidates).toHaveLength(1);
       });
     });
   });

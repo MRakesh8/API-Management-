@@ -6,7 +6,7 @@ import { getProviderAdapter, ProviderError, type StandardChatRequest } from '@no
 import type { NovaRedisCache } from '@nova/redis';
 import type { GatewayConfig } from '../config.js';
 import { withDecryptedCredential } from '../pipeline/credentialDecryptor.js';
-import { selectCandidatePool } from '../pipeline/credentialSelector.js';
+import { selectAutoProviderPool, selectCandidatePool, type CandidateCredential } from '../pipeline/credentialSelector.js';
 import { GatewayError } from '../pipeline/errors.js';
 import { resolveModel } from '../pipeline/modelResolver.js';
 import { safeRecordGatewayRequest } from '../pipeline/requestLogger.js';
@@ -48,15 +48,17 @@ export function createChatRoutes(deps: {
     });
 
     try {
-      const body = req.body as Partial<StandardChatRequest> | undefined;
+      const body = req.body as
+        | (Partial<StandardChatRequest> & { max_tokens?: number; top_p?: number })
+        | undefined;
       if (!body || typeof body !== 'object') {
         throw new GatewayError(400, 'INVALID_REQUEST', 'Request body must be a valid JSON object.');
       }
 
       requestedModel = body.model ?? '';
-      const resolution = resolveModel(requestedModel);
-      providerSlug = resolution.providerSlug;
-      resolvedModel = resolution.resolvedModel;
+      if (!requestedModel || typeof requestedModel !== 'string' || requestedModel.trim().length === 0) {
+        throw new GatewayError(400, 'INVALID_REQUEST', "The 'model' parameter is required.");
+      }
 
       if (!Array.isArray(body.messages) || body.messages.length === 0) {
         throw new GatewayError(
@@ -84,14 +86,30 @@ export function createChatRoutes(deps: {
             ? (req.query['group'] as string)
             : undefined;
 
-      // 1. Select candidate pool for intelligent routing & failover
-      const candidates = await selectCandidatePool(
-        deps.dbConn.db,
-        auth.projectId,
-        providerSlug,
-        requestedGroupId,
-        5,
-      );
+      // 1. Resolve model & select candidate pool for intelligent routing & failover
+      let candidates: CandidateCredential[];
+      if (requestedModel.trim().toLowerCase() === 'auto') {
+        const autoSelection = await selectAutoProviderPool(
+          deps.dbConn.db,
+          auth.projectId,
+          requestedGroupId,
+          5,
+        );
+        providerSlug = autoSelection.providerSlug;
+        resolvedModel = autoSelection.resolvedModel;
+        candidates = autoSelection.candidates;
+      } else {
+        const resolution = resolveModel(requestedModel);
+        providerSlug = resolution.providerSlug;
+        resolvedModel = resolution.resolvedModel;
+        candidates = await selectCandidatePool(
+          deps.dbConn.db,
+          auth.projectId,
+          providerSlug,
+          requestedGroupId,
+          5,
+        );
+      }
 
       // 2. Obtain Provider Adapter
       const adapter = getProviderAdapter(providerSlug);
@@ -103,12 +121,14 @@ export function createChatRoutes(deps: {
         );
       }
 
+      const rawTopP = body.topP ?? body.top_p;
+      const rawMaxTokens = body.maxTokens ?? body.max_tokens;
       const standardReq: StandardChatRequest = {
         model: resolvedModel,
         messages: body.messages,
         temperature: typeof body.temperature === 'number' ? body.temperature : undefined,
-        topP: typeof body.topP === 'number' ? body.topP : undefined,
-        maxTokens: typeof body.maxTokens === 'number' ? body.maxTokens : undefined,
+        topP: typeof rawTopP === 'number' ? rawTopP : undefined,
+        maxTokens: typeof rawMaxTokens === 'number' ? rawMaxTokens : undefined,
         stream: isStreaming,
         stop: body.stop,
       };
@@ -194,7 +214,7 @@ export function createChatRoutes(deps: {
                     id: chunk.id,
                     object: 'chat.completion.chunk',
                     created: chunk.created,
-                    model: requestedModel,
+                    model: requestedModel.trim().toLowerCase() === 'auto' ? resolvedModel : requestedModel,
                     choices: [
                       {
                         index: 0,
@@ -261,7 +281,7 @@ export function createChatRoutes(deps: {
           id: result.id,
           object: 'chat.completion',
           created: result.created,
-          model: requestedModel,
+          model: requestedModel.trim().toLowerCase() === 'auto' ? resolvedModel : requestedModel,
           choices: [
             {
               index: 0,

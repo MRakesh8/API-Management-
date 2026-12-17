@@ -4,6 +4,10 @@ import { BookOpen, Check, Copy, Cpu, KeyRound, Layers, ShieldCheck, Terminal } f
 export function DocsPage() {
   const [tab, setTab] = useState<'openai' | 'gemini' | 'catalog' | 'auth'>('openai');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const gatewayOrigin =
+    typeof window !== 'undefined' && window.location.origin
+      ? window.location.origin
+      : 'https://api-management-two.vercel.app';
 
   const copyText = (code: string, id: string) => {
     void navigator.clipboard.writeText(code);
@@ -81,7 +85,7 @@ export function DocsPage() {
               <h3 className="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-600">cURL Example</h3>
               <button
                 type="button"
-                onClick={() => copyText(`curl -X POST http://localhost:4100/v1/chat/completions \\\n  -H "Authorization: Bearer nova_pk_live_YOUR_PROJECT_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "gpt-4o",\n    "messages": [\n      {"role": "system", "content": "You are a concise engineering assistant."},\n      {"role": "user", "content": "What is zero-leakage envelope encryption?"}\n    ],\n    "temperature": 0.7,\n    "stream": false\n  }'`, 'curl')}
+                onClick={() => copyText(`curl -X POST ${gatewayOrigin}/v1/chat/completions \\\n  -H "Authorization: Bearer nova_pk_live_YOUR_PROJECT_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "auto",\n    "messages": [\n      {"role": "system", "content": "You are a concise engineering assistant."},\n      {"role": "user", "content": "What is zero-leakage envelope encryption?"}\n    ],\n    "temperature": 0.7,\n    "stream": false\n  }'`, 'curl')}
                 className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-600 hover:text-white transition"
               >
                 {copiedId === 'curl' ? <Check className="h-3.5 w-3.5 text-[#1E8E3E]" /> : <Copy className="h-3.5 w-3.5" />}
@@ -89,11 +93,11 @@ export function DocsPage() {
               </button>
             </div>
             <pre className="overflow-x-auto rounded-xl border border-[#DADCE0] bg-[#161520] p-4 text-xs font-mono text-slate-200">
-{`curl -X POST http://localhost:4100/v1/chat/completions \\
+{`curl -X POST ${gatewayOrigin}/v1/chat/completions \\
   -H "Authorization: Bearer nova_pk_live_YOUR_PROJECT_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "model": "gpt-4o",
+    "model": "auto",
     "messages": [
       {"role": "system", "content": "You are a concise engineering assistant."},
       {"role": "user", "content": "What is zero-leakage envelope encryption?"}
@@ -107,7 +111,7 @@ export function DocsPage() {
               <h3 className="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-600">Python OpenAI SDK Drop-in</h3>
               <button
                 type="button"
-                onClick={() => copyText(`from openai import OpenAI\n\nclient = OpenAI(\n    base_url="http://localhost:4100/v1",\n    api_key="nova_pk_live_YOUR_PROJECT_KEY"\n)\n\nresponse = client.chat.completions.create(\n    model="llama-3.3-70b-versatile",\n    messages=[{"role": "user", "content": "Explain vector clock concurrency."}],\n    temperature=0.5\n)\n\nprint(response.choices[0].message.content)`, 'py')}
+                onClick={() => copyText(`from openai import OpenAI\n\nclient = OpenAI(\n    base_url="${gatewayOrigin}/v1",\n    api_key="nova_pk_live_YOUR_PROJECT_KEY"\n)\n\nresponse = client.chat.completions.create(\n    model="auto",\n    messages=[{"role": "user", "content": "Explain vector clock concurrency."}],\n    temperature=0.5\n)\n\nprint(response.choices[0].message.content)`, 'py')}
                 className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-600 hover:text-white transition"
               >
                 {copiedId === 'py' ? <Check className="h-3.5 w-3.5 text-[#1E8E3E]" /> : <Copy className="h-3.5 w-3.5" />}
@@ -118,12 +122,12 @@ export function DocsPage() {
 {`from openai import OpenAI
 
 client = OpenAI(
-    base_url="http://localhost:4100/v1",
+    base_url="${gatewayOrigin}/v1",
     api_key="nova_pk_live_YOUR_PROJECT_KEY"
 )
 
 response = client.chat.completions.create(
-    model="llama-3.3-70b-versatile",
+    model="auto",
     messages=[{"role": "user", "content": "Explain vector clock concurrency."}],
     temperature=0.5
 )
@@ -146,7 +150,7 @@ print(response.choices[0].message.content)`}
 
             <h3 className="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-600">Standard Generation</h3>
             <pre className="overflow-x-auto rounded-xl border border-[#DADCE0] bg-[#161520] p-4 text-xs font-mono text-slate-200">
-{`curl -X POST "http://localhost:4100/v1beta/models/gemini-1.5-flash:generateContent" \\
+{`curl -X POST "${gatewayOrigin}/v1beta/models/gemini-2.5-flash:generateContent" \\
   -H "x-goog-api-key: nova_pk_live_YOUR_PROJECT_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -177,7 +181,7 @@ print(response.choices[0].message.content)`}
             </p>
 
             <pre className="overflow-x-auto rounded-xl border border-[#DADCE0] bg-[#161520] p-4 text-xs font-mono text-slate-200">
-{`curl http://localhost:4100/v1/models \\
+{`curl ${gatewayOrigin}/v1/models \\
   -H "Authorization: Bearer nova_pk_live_YOUR_PROJECT_KEY"`}
             </pre>
           </div>
