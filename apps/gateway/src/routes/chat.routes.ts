@@ -143,7 +143,9 @@ export function createChatRoutes(deps: {
             (msg.includes('no longer available') ||
               msg.includes('not found') ||
               msg.includes('deprecated') ||
-              msg.includes('not supported')))
+              msg.includes('not supported') ||
+              msg.includes('not enabled') ||
+              msg.includes('unavailable')))
         );
       };
 
@@ -454,7 +456,7 @@ export function createChatRoutes(deps: {
             : null,
       });
 
-      if (!res.headersSent && !isStreaming) {
+      if (!res.headersSent) {
         res.status(statusCode).json({
           error: {
             message: errorMessage,
@@ -464,11 +466,6 @@ export function createChatRoutes(deps: {
           },
         });
       } else {
-        if (!res.headersSent) {
-          res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-          res.setHeader('Cache-Control', 'no-cache, no-transform');
-          res.setHeader('Connection', 'keep-alive');
-        }
         const sseErrorPayload = {
           error: {
             message: errorMessage,

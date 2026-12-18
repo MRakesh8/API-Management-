@@ -5,8 +5,9 @@ import {
 } from '../../apps/dashboard/src/lib/credentialAutoDetect.js';
 
 describe('Credential Auto-Detection & Auto-Labeling', () => {
-  it('detects Gemini, Groq, and OpenAI from standard key prefixes', () => {
+  it('detects Gemini (AIza & AQ.), Groq, and OpenAI from standard key prefixes', () => {
     expect(detectProviderSlugFromApiKey('AIzaSyD-example-gemini-key')).toBe('gemini');
+    expect(detectProviderSlugFromApiKey('AQ.Ab8RN6-example-gemini-key')).toBe('gemini');
     expect(detectProviderSlugFromApiKey('  gsk_exampleGroqKey123  ')).toBe('groq');
     expect(detectProviderSlugFromApiKey('sk-proj-exampleOpenAiKey')).toBe('openai');
     expect(detectProviderSlugFromApiKey('sk-legacyOpenAiKey')).toBe('openai');

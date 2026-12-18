@@ -32,6 +32,8 @@ import {
   type ProjectItem,
   type ProviderCredentialItem,
 } from '../../lib/api';
+import { waitForGatewayReady, warmGateway } from '../../lib/backendWake';
+import { consumeChatSseStream, isChatCapableModelId } from '../../lib/chatModels';
 
 export function PlaygroundPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -86,9 +88,10 @@ export function PlaygroundPage() {
   // Abort controller ref
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  // 1. Initial Load of Projects
+  // 1. Initial Load of Projects & Gateway Wake
   useEffect(() => {
     if (!authLoading && authenticated) {
+      warmGateway();
       cpApi
         .listProjects()
         .then((res) => {
@@ -166,10 +169,17 @@ export function PlaygroundPage() {
     if (keyId.startsWith('cred_')) {
       const credId = keyId.slice(5);
       const cred = credentials.find((c) => c.id === credId);
-      if (cred && cred.discoveredModels && cred.discoveredModels.length > 0) {
-        setSelectedModel(cred.discoveredModels[0]?.modelId ?? 'gemini-1.5-pro');
+      const chatModels = (cred?.discoveredModels ?? []).filter(
+        (m) => m.supportsGenerateContent !== false && isChatCapableModelId(m.modelId),
+      );
+      if (chatModels.length > 0) {
+        const preferred =
+          chatModels.find((m) => m.modelId === 'gemini-3.5-flash-lite') ??
+          chatModels.find((m) => m.modelId.includes('flash')) ??
+          chatModels[0];
+        setSelectedModel(preferred?.modelId ?? 'gemini-3.5-flash-lite');
       } else if (cred?.providerSlug === 'gemini') {
-        setSelectedModel('gemini-1.5-pro');
+        setSelectedModel('gemini-3.5-flash-lite');
       }
       if (selectedProjectId) {
         cpApi
@@ -291,19 +301,10 @@ export function PlaygroundPage() {
     setResponseContent('');
     setExecutionMetadata(null);
     setIsExecuting(true);
+    setAutoResolvedModel('');
 
-    // Resolve actual model if "auto" is selected
-    let effectiveModel = selectedModel;
-    if (selectedModel === 'auto') {
-      const bestCandidate =
-        models.find((m) => m.hasCredential && m.recommended) ||
-        models.find((m) => m.hasCredential) ||
-        models[0];
-      effectiveModel = bestCandidate?.id || 'gpt-4o';
-      setAutoResolvedModel(effectiveModel);
-    } else {
-      setAutoResolvedModel('');
-    }
+    // Let NOVA Gateway handle `model: "auto"` routing & automatic model fallback natively
+    const effectiveModel = selectedModel;
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -324,7 +325,18 @@ export function PlaygroundPage() {
         ...(selectedGroup ? { group: selectedGroup } : {}),
       };
 
-      const res = await gwApi.executeChatCompletion(activeApiKey, payload, controller.signal);
+      let res = await gwApi.executeChatCompletion(activeApiKey, payload, controller.signal);
+
+      const resContentType = res.headers.get('content-type') ?? '';
+      if (
+        (res.status === 502 || res.status === 503 || res.status === 504) &&
+        !resContentType.includes('application/json')
+      ) {
+        const woke = await waitForGatewayReady();
+        if (woke && !controller.signal.aborted) {
+          res = await gwApi.executeChatCompletion(activeApiKey, payload, controller.signal);
+        }
+      }
 
       if (!res.ok) {
         const errJson = await res.json().catch(() => null);
@@ -334,14 +346,18 @@ export function PlaygroundPage() {
       }
 
       const activeModelObj = models.find((m) => m.id === effectiveModel);
-      const providerSlug = activeModelObj?.providerSlug ?? 'openai';
+      const fallbackProviderSlug = activeModelObj?.providerSlug ?? (selectedModel === 'auto' ? 'auto' : 'gemini');
 
       if (!isStreaming) {
         // Non-streaming JSON response
         const data = await res.json();
         const durationMs = Date.now() - startTime;
         const choice = data.choices?.[0];
-        setResponseContent(choice?.message?.content || '');
+        const contentText = choice?.message?.content || '';
+        setResponseContent(contentText);
+        if (selectedModel === 'auto' && data.model) {
+          setAutoResolvedModel(String(data.model));
+        }
 
         setExecutionMetadata({
           durationMs,
@@ -353,62 +369,46 @@ export function PlaygroundPage() {
               }
             : undefined,
           requestId: data.id,
-          model: selectedModel,
-          provider: providerSlug,
+          model: data.model || selectedModel,
+          provider: fallbackProviderSlug,
         });
       } else {
         // Live SSE Streaming response
         if (!res.body) throw new Error('Response body stream is null.');
 
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-        let accumulatedContent = '';
-        let lastTokens: { prompt: number; completion: number; total: number } | undefined = undefined;
-        let lastReqId = '';
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() ?? '';
-
-          for (const rawLine of lines) {
-            const line = rawLine.trim();
-            if (!line || !line.startsWith('data:')) continue;
-            const dataStr = line.slice(5).trim();
-            if (dataStr === '[DONE]') break;
-
-            try {
-              const chunk = JSON.parse(dataStr);
-              if (chunk.id) lastReqId = chunk.id;
-              const delta = chunk.choices?.[0]?.delta?.content;
-              if (delta) {
-                accumulatedContent += delta;
-                setResponseContent(accumulatedContent);
-              }
-              if (chunk.usage) {
-                lastTokens = {
-                  prompt: chunk.usage.prompt_tokens,
-                  completion: chunk.usage.completion_tokens,
-                  total: chunk.usage.total_tokens,
-                };
-              }
-            } catch {
-              // Ignore unparseable SSE lines
+        const streamResult = await consumeChatSseStream(res.body, {
+          onDelta: (accumulatedText, chunkModel) => {
+            setResponseContent(accumulatedText);
+            if (selectedModel === 'auto' && chunkModel) {
+              setAutoResolvedModel(chunkModel);
             }
-          }
+          },
+          onMetadata: (meta) => {
+            if (selectedModel === 'auto' && meta.model) {
+              setAutoResolvedModel(meta.model);
+            }
+          },
+        });
+
+        if (!streamResult.text.trim()) {
+          throw new Error(
+            'The upstream model returned an empty response. Try selecting another model or Auto.',
+          );
         }
 
         const durationMs = Date.now() - startTime;
         setExecutionMetadata({
           durationMs,
-          tokens: lastTokens,
-          requestId: lastReqId,
-          model: selectedModel,
-          provider: providerSlug,
+          tokens: streamResult.usage
+            ? {
+                prompt: streamResult.usage.promptTokens,
+                completion: streamResult.usage.completionTokens,
+                total: streamResult.usage.totalTokens,
+              }
+            : undefined,
+          requestId: streamResult.id || '',
+          model: streamResult.model || selectedModel,
+          provider: fallbackProviderSlug,
         });
       }
     } catch (err: unknown) {
@@ -843,10 +843,11 @@ else:
                 ))
               ) : (
                 <>
-                  <option value="gpt-4o">GPT-4o (OpenAI)</option>
+                  <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Google)</option>
+                  <option value="gemini-3.5-flash">Gemini 3.5 Flash (Google)</option>
+                  <option value="gemini-flash-latest">Gemini Flash Latest (Google)</option>
                   <option value="gpt-4o-mini">GPT-4o Mini (OpenAI)</option>
-                  <option value="gemini-1.5-flash">Gemini 1.5 Flash (Google)</option>
-                  <option value="gemini-1.5-pro">Gemini 1.5 Pro (Google)</option>
+                  <option value="gpt-4o">GPT-4o (OpenAI)</option>
                   <option value="llama-3.3-70b-versatile">Llama 3.3 70B (Groq)</option>
                 </>
               )}

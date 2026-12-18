@@ -444,6 +444,28 @@ export function createProjectRoutes(deps: {
         },
       ];
 
+      const isNonChatModel = (modelId: string): boolean => {
+        const lower = modelId.toLowerCase();
+        return (
+          lower.includes('-tts') ||
+          lower.includes('-image') ||
+          lower.includes('-live') ||
+          lower.includes('native-audio') ||
+          lower.includes('embedding') ||
+          lower.includes('robotics') ||
+          lower.includes('computer-use') ||
+          lower.includes('transcribe') ||
+          lower.includes('lyria') ||
+          lower.includes('genie') ||
+          lower.includes('nano-banana') ||
+          lower.includes('deep-research') ||
+          lower.includes('decision') ||
+          lower.includes('antigravity') ||
+          lower === 'aqa' ||
+          lower.startsWith('gemma-')
+        );
+      };
+
       const seenIds = new Set<string>();
       const discoveredEntries: Array<{
         id: string;
@@ -464,15 +486,28 @@ export function createProjectRoutes(deps: {
             supportsGenerateContent?: unknown;
           };
           if (dm.supportsGenerateContent === false) continue;
-          if (typeof dm.modelId !== 'string' || !dm.modelId || seenIds.has(dm.modelId)) continue;
+          if (
+            typeof dm.modelId !== 'string' ||
+            !dm.modelId ||
+            seenIds.has(dm.modelId) ||
+            isNonChatModel(dm.modelId)
+          ) {
+            continue;
+          }
           const displayName =
             typeof dm.displayName === 'string' && dm.displayName ? dm.displayName : dm.modelId;
           seenIds.add(dm.modelId);
+          const lowerId = dm.modelId.toLowerCase();
           discoveredEntries.push({
             id: dm.modelId,
             name: displayName,
             providerSlug: cred.providerSlug,
-            recommended: dm.modelId.includes('flash') || dm.modelId.includes('mini'),
+            recommended:
+              lowerId === 'gemini-3.5-flash-lite' ||
+              lowerId === 'gemini-3.5-flash' ||
+              lowerId === 'gemini-flash-latest' ||
+              lowerId.includes('gpt-4o') ||
+              lowerId.includes('llama-3.3'),
             hasCredential: true,
           });
         }
@@ -485,7 +520,7 @@ export function createProjectRoutes(deps: {
           hasCredential: activeProviderSlugs.has(m.providerSlug),
         }));
 
-      const models = [...discoveredEntries, ...fallbackEntries];
+      const models = [...fallbackEntries.filter((m) => m.hasCredential), ...discoveredEntries, ...fallbackEntries.filter((m) => !m.hasCredential)];
 
       res.json({ models });
     } catch (err) {

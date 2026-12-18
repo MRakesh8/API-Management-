@@ -242,7 +242,7 @@ export function AddCredentialModal({
               <input
                 ref={keyInputRef}
                 type={showKey ? 'text' : 'password'}
-                placeholder="Paste your Gemini (AIza...), Groq (gsk_...), or OpenAI (sk-...) key"
+                placeholder="Paste your Gemini (AIza... / AQ....), Groq (gsk_...), or OpenAI (sk-...) key"
                 value={apiKey}
                 onChange={(e) => {
                   setApiKey(e.target.value);

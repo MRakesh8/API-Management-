@@ -8,7 +8,7 @@ export function detectProviderSlugFromApiKey(rawKey: string): DetectedProviderSl
   const trimmed = rawKey.trim();
   if (!trimmed) return null;
 
-  if (trimmed.startsWith('AIza')) {
+  if (trimmed.startsWith('AIza') || trimmed.startsWith('AQ.')) {
     return 'gemini';
   }
   if (trimmed.startsWith('gsk_')) {

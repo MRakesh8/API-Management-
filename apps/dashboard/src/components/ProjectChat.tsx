@@ -16,6 +16,8 @@ import {
   User,
 } from 'lucide-react';
 import { cpApi, gwApi, type ProjectApiKeyItem, type ProviderCredentialItem } from '../lib/api';
+import { waitForGatewayReady, warmGateway } from '../lib/backendWake';
+import { consumeChatSseStream, isChatCapableModelId } from '../lib/chatModels';
 
 export interface ChatMessage {
   id: string;
@@ -52,8 +54,9 @@ export function ProjectChat({ projectId, projectName, credentials = [], preselec
   const abortControllerRef = useRef<AbortController | null>(null);
   const chatBottomRef = useRef<HTMLDivElement>(null);
 
-  // Auto-fetch or generate token if not provided
+  // Pre-warm AI Gateway and fetch playground session token
   useEffect(() => {
+    warmGateway();
     if (preselectedKey) {
       setActiveApiKey(preselectedKey);
       return;
@@ -106,14 +109,32 @@ export function ProjectChat({ projectId, projectName, credentials = [], preselec
     setErrorMessage(null);
   };
 
+  const resolveSessionKey = async (): Promise<string> => {
+    if (activeApiKey) return activeApiKey;
+    try {
+      const tokRes = await cpApi.getPlaygroundToken(projectId);
+      if (tokRes.token) {
+        setActiveApiKey(tokRes.token);
+        return tokRes.token;
+      }
+    } catch {
+      // Fallback to fetching active project keys first
+      const listRes = await cpApi.listProjectKeys(projectId).catch(() => null);
+      const active = listRes?.keys.find((k: ProjectApiKeyItem) => k.status === 'active');
+      if (active) {
+        const tokRes = await cpApi.getPlaygroundToken(projectId, active.id);
+        if (tokRes.token) {
+          setActiveApiKey(tokRes.token);
+          return tokRes.token;
+        }
+      }
+    }
+    throw new Error('Could not obtain a Project Chat session token. Refresh the page and try again.');
+  };
+
   const handleSendMessage = async (textToSend?: string) => {
     const text = (textToSend || inputPrompt).trim();
     if (!text || isStreaming) return;
-
-    if (!activeApiKey) {
-      setErrorMessage('Generating project API session token... please retry in a second.');
-      return;
-    }
 
     setErrorMessage(null);
     setInputPrompt('');
@@ -141,24 +162,48 @@ export function ProjectChat({ projectId, projectName, credentials = [], preselec
     const startTime = Date.now();
 
     try {
-      // Build OpenAI-compatible chat history
+      const tokenToUse = await resolveSessionKey();
+
+      // Build OpenAI-compatible chat history (skip welcome greeting and failed error bubbles)
       const apiMessages = [
         ...messages
-          .filter((m) => m.role !== 'system')
+          .filter(
+            (m) =>
+              m.role !== 'system' &&
+              !m.error &&
+              m.id !== 'welcome' &&
+              !m.id.startsWith('welcome-') &&
+              m.content.trim().length > 0,
+          )
           .slice(-8)
           .map((m) => ({ role: m.role, content: m.content })),
         { role: 'user' as const, content: text },
       ];
 
-      const res = await gwApi.executeChatCompletion(
-        activeApiKey,
-        {
-          model: selectedModel,
-          messages: apiMessages,
-          stream: true,
-        },
-        controller.signal,
-      );
+      const executeChatRequest = () =>
+        gwApi.executeChatCompletion(
+          tokenToUse,
+          {
+            model: selectedModel,
+            messages: apiMessages,
+            stream: true,
+          },
+          controller.signal,
+        );
+
+      let res = await executeChatRequest();
+
+      // Handle Render Free-tier cold start (502/503/504 HTML interstitial) automatically once
+      const resContentType = res.headers.get('content-type') ?? '';
+      if (
+        (res.status === 502 || res.status === 503 || res.status === 504) &&
+        !resContentType.includes('application/json')
+      ) {
+        const woke = await waitForGatewayReady();
+        if (woke && !controller.signal.aborted) {
+          res = await executeChatRequest();
+        }
+      }
 
       if (!res.ok) {
         const errJson = await res.json().catch(() => null);
@@ -169,47 +214,32 @@ export function ProjectChat({ projectId, projectName, credentials = [], preselec
         throw new Error('Response stream body unavailable.');
       }
 
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-      let accumulated = '';
+      let streamedModel: string | undefined;
+      const streamResult = await consumeChatSseStream(res.body, {
+        onDelta: (accumulatedText, chunkModel) => {
+          if (chunkModel) streamedModel = chunkModel;
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantMsgId ? { ...m, content: accumulatedText } : m,
+            ),
+          );
+        },
+        onMetadata: (meta) => {
+          if (meta.model) streamedModel = meta.model;
+        },
+      });
 
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() ?? '';
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith('data:')) continue;
-          const dataStr = trimmed.slice(5).trim();
-          if (dataStr === '[DONE]') continue;
-
-          try {
-            const parsed = JSON.parse(dataStr);
-            const delta = parsed.choices?.[0]?.delta?.content;
-            if (delta) {
-              accumulated += delta;
-              setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === assistantMsgId ? { ...m, content: accumulated } : m,
-                ),
-              );
-            }
-          } catch {
-            // non-json line
-          }
-        }
+      if (!streamResult.text.trim()) {
+        throw new Error(
+          'The upstream model returned an empty response. Try selecting another model or Auto.',
+        );
       }
 
       const durationMs = Date.now() - startTime;
       setMessages((prev) =>
         prev.map((m) =>
           m.id === assistantMsgId
-            ? { ...m, durationMs, modelUsed: selectedModel }
+            ? { ...m, durationMs, modelUsed: streamedModel || streamResult.model || selectedModel }
             : m,
         ),
       );
@@ -271,22 +301,36 @@ export function ProjectChat({ projectId, projectName, credentials = [], preselec
             className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-[#1A73E8] focus:ring-1 focus:ring-[#1A73E8] focus:outline-none shadow-2xs cursor-pointer"
           >
             <option value="auto">auto (Gateway Auto-Resolve)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+            <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+            <option value="gemini-flash-latest">gemini-flash-latest</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro</option>
             {credentials
               .filter((c) => c.status === 'active')
               .flatMap((c) =>
                 (c.discoveredModels ?? [])
-                  .filter((m) => m.supportsGenerateContent !== false)
-                  .slice(0, 6)
+                  .filter((m) => m.supportsGenerateContent !== false && isChatCapableModelId(m.modelId))
                   .map((m) => m.modelId),
               )
-              .filter((id, idx, arr) => arr.indexOf(id) === idx)
+              .filter(
+                (id, idx, arr) =>
+                  arr.indexOf(id) === idx &&
+                  ![
+                    'gemini-3.5-flash-lite',
+                    'gemini-3.5-flash',
+                    'gemini-flash-latest',
+                    'gemini-2.5-pro',
+                    'gpt-4o-mini',
+                    'gpt-4o',
+                    'llama-3.3-70b-versatile',
+                  ].includes(id),
+              )
+              .slice(0, 12)
               .map((modelId) => (
                 <option key={modelId} value={modelId}>
                   {modelId}
                 </option>
               ))}
-            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
-            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
             <option value="gpt-4o-mini">gpt-4o-mini</option>
             <option value="gpt-4o">gpt-4o</option>
             <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile</option>
